@@ -384,7 +384,7 @@
       </header>
 
       <div id="notice" hidden>
-        <span><b>Key kaam nahi kar rahi.</b> Settings me nayi Gemini key daalo.</span>
+        <span><b>Key reject ho rahi hai.</b> Nayi key banao — AQ wali purani keys Google pe fail ho rahi hain.</span>
         <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Key lo</a>
         <button id="noticeClose">✕</button>
       </div>
@@ -449,7 +449,6 @@
 (function () {
   'use strict';
 
-  /* ---------- error bar ---------- */
   var errbar = document.getElementById('errbar');
   var errtext = document.getElementById('errtext');
   function showErr(msg) {
@@ -464,8 +463,7 @@
   });
   document.getElementById('errclear').onclick = function () { errbar.hidden = true; };
 
-  /* ---------- refs ---------- */
-  var KEY = 'zoe.sessions.v1', CFG = 'zoe.cfg.v1', TTSKEY = 'zoe.tts', NKEY = 'zoe.notice';
+  var KEY = 'zoe.sessions.v1', CFG = 'zoe.cfg.v1', TTSKEY = 'zoe.tts', AUTHKEY = 'zoe.auth';
   var MAX_ATTACH = 3;
 
   function $(id) { return document.getElementById(id); }
@@ -478,6 +476,8 @@
   var sessions = [], current = null, pending = [], busy = false;
   var ttsOn = localStorage.getItem(TTSKEY) !== '0';
   var recognizer = null, speakingBtn = null;
+  var authMode = localStorage.getItem(AUTHKEY) || 'header';
+  var AUTH_MODES = ['header', 'query', 'bearer'];
 
   var DEFAULTS = {
     persona: 'You are Zoe — a warm, playful 24 year old girl. Reply in Hinglish (Roman script) by default, English only if the user writes English. Short answers, 2-4 sentences. Be a little flirty and casual, never robotic. Use search for anything factual, current or local.',
@@ -509,7 +509,7 @@
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2000);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
   }
 
   function md(src) {
@@ -748,16 +748,37 @@
     return { role: m.role === 'me' ? 'user' : 'model', parts: parts };
   }
 
-  function post(url, body) {
-    return fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.key },
-      body: JSON.stringify(body)
-    });
+  function endpoint(mode) {
+    var u = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.model) + ':generateContent';
+    if (mode === 'query') u += '?key=' + encodeURIComponent(cfg.key);
+    return u;
+  }
+
+  function post(mode, body) {
+    var headers = { 'Content-Type': 'application/json' };
+    if (mode === 'header') headers['x-goog-api-key'] = cfg.key;
+    if (mode === 'bearer') headers['Authorization'] = 'Bearer ' + cfg.key;
+    return fetch(endpoint(mode), { method: 'POST', headers: headers, body: JSON.stringify(body) });
+  }
+
+  function callGemini(body) {
+    var order = [authMode].concat(AUTH_MODES.filter(function (m) { return m !== authMode; }));
+    var i = 0;
+    function next() {
+      if (i >= order.length) return lastRes;
+      var mode = order[i++];
+      return post(mode, body).then(function (res) {
+        if (res.status === 401 || res.status === 403) { lastRes = res; return next(); }
+        authMode = mode;
+        try { localStorage.setItem(AUTHKEY, mode); } catch (e) {}
+        return res;
+      });
+    }
+    var lastRes = null;
+    return next();
   }
 
   function apiReply(history) {
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.model) + ':generateContent';
     var base = {
       systemInstruction: { parts: [{ text: cfg.persona }] },
       contents: history.map(toContent),
@@ -765,15 +786,18 @@
     };
     var grounded = Object.assign({}, base, { tools: [{ google_search: {} }] });
 
-    return post(url, grounded).then(function (res) {
-      if (res.status === 400 || res.status === 404) return post(url, base);
+    return callGemini(grounded).then(function (res) {
+      if (res.status === 400 || res.status === 404) return callGemini(base);
       return res;
     }).then(function (res) {
       if (!res.ok) {
         return res.text().then(function (detail) {
           var msg = 'HTTP ' + res.status;
           try { var j = JSON.parse(detail); if (j.error && j.error.message) msg = j.error.message; } catch (e) {}
-          if (res.status === 400 || res.status === 403) notice.hidden = false;
+          if (res.status === 400 || res.status === 401 || res.status === 403) {
+            notice.hidden = false;
+            if (/api key not valid|unsupported/i.test(msg)) msg = 'Key reject ho rahi hai — nayi key banao';
+          }
           throw new Error(msg);
         });
       }
@@ -942,7 +966,7 @@
     } else { start(); }
   });
 
-  /* ---------- tts toggle ---------- */
+  /* ---------- tts ---------- */
   function paintTts() {
     $('ttsBtn').classList.toggle('on', ttsOn);
     $('ttsBtn').textContent = ttsOn ? '🔊' : '🔇';
@@ -1001,7 +1025,7 @@
     saveCfg(); openSettings();
     toast('Reset ho gaya');
   });
-  bind('noticeClose', function () { localStorage.setItem(NKEY, '1'); notice.hidden = true; });
+  bind('noticeClose', function () { notice.hidden = true; });
 
   /* ---------- drawer ---------- */
   bind('drawerBtn', function () { sidebar.classList.toggle('open'); });
