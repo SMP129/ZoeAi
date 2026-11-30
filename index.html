@@ -1,4 +1,18 @@
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ZoeAi</title>
+<meta name="theme-color" content="#07030a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>body{background:#07030a;color:#ffe9f2}</style>
+<link rel="stylesheet" href="style.css?v=2">
+<script src="app.js?v=2" defer></script>
+</head>
+<body>
 <div id="aurora"><i></i><i></i><i></i></div>
 <canvas id="stars"></canvas>
 
@@ -19,7 +33,6 @@
 
     <main>
       <header>
-        <button class="tools" id="drawerWrap" hidden=""></button>
         <button id="drawerBtn" title="Chats">☰</button>
         <div class="avatar" id="avatar">
           <div class="ring"></div>
@@ -38,9 +51,7 @@
 
       <section id="settings">
         <div class="setgrid">
-          <div class="setrow">
-            <label for="persona">Zoe ka persona (system prompt)</label>
-          </div>
+          <div class="setrow"><label for="persona">Zoe ka persona (system prompt)</label></div>
           <textarea id="persona" placeholder="Zoe kaise baat kare…"></textarea>
           <div class="setrow">
             <label for="model">Model</label>
@@ -54,12 +65,10 @@
             <input type="range" id="temp" min="0" max="2" step="0.1" value="0.9">
             <span class="val" id="tempVal">0.9</span>
           </div>
+          <div class="setrow"><label for="keyField">API key</label></div>
           <div class="setrow">
-            <label for="apikey">API key</label>
-            <input type="range" id="apikey" hidden="">
-          </div>
-          <div class="setrow">
-            <input id="keyField" placeholder="Gemini API key (optional)" autocomplete="off" spellcheck="false" style="flex:1;min-width:180px;padding:8px 11px;border-radius:10px;background:#ffffff0a;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:12.5px;outline:0">
+            <input id="keyField" class="keyfield" placeholder="Gemini API key (optional)"
+              autocomplete="off" spellcheck="false">
           </div>
           <div class="setrow">
             <label>Accent theme</label>
@@ -86,7 +95,7 @@
           <button class="cbtn" id="attachBtn" title="Attach image">📎</button>
           <textarea id="input" rows="1" placeholder="Zoe se kuch bhi pucho…"></textarea>
           <button class="cbtn" id="micBtn" title="Dictate">🎙</button>
-          <button class="cbtn send" id="sendBtn" title="Send" disabled="">➤</button>
+          <button class="cbtn send" id="sendBtn" title="Send" disabled>➤</button>
         </div>
         <div class="fineprint">
           <span>Enter bhejta hai · Shift+Enter nayi line · Esc band karta hai</span>
@@ -97,8 +106,7 @@
   </div>
 </div>
 
-<input type="file" id="fileInput" accept="image/*" multiple="" hidden="">
+<input type="file" id="fileInput" accept="image/*" multiple hidden>
 <div id="toast"></div>
-
-
-
+</body>
+</html>
