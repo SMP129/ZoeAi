@@ -43,6 +43,18 @@
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
   }
 
+  #errbar{
+    position:fixed; z-index:90; left:0; right:0; top:0; padding:8px 12px;
+    font:12px/1.4 ui-monospace,monospace; background:#8b0020; color:#fff;
+    max-height:34vh; overflow:auto; white-space:pre-wrap; word-break:break-word;
+  }
+  #errbar[hidden]{display:none}
+  #errbar b{display:block; font-family:Outfit,sans-serif; margin-bottom:3px}
+  #errbar button{
+    margin-top:5px; padding:3px 10px; border-radius:6px; border:1px solid #ffffff66;
+    background:#ffffff22; color:#fff; font:inherit; cursor:pointer;
+  }
+
   .shell{position:relative; z-index:2; width:min(1000px,97vw); height:min(800px,96dvh); padding:2px}
   .shell::before{
     content:''; position:absolute; inset:0; border-radius:28px; padding:2px;
@@ -79,7 +91,7 @@
     padding:11px; border-radius:13px; border:1px dashed var(--line); color:var(--ink);
     background:#ffffff08; font:inherit; font-size:13.5px; font-weight:600; transition:.2s;
   }
-  .newbtn:hover{background:linear-gradient(135deg,var(--a2),var(--a1)); border-style:solid; box-shadow:0 8px 24px -8px var(--a1)}
+  .newbtn:hover{background:linear-gradient(135deg,var(--a2),var(--a1)); border-style:solid}
 
   .sessions{flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:5px; padding-right:2px}
   .sessions::-webkit-scrollbar{width:6px}
@@ -93,7 +105,6 @@
   .sess p{margin:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .sess .del{opacity:0; background:none; border:0; color:var(--dim); cursor:pointer; font-size:13px; padding:2px}
   .sess:hover .del{opacity:1}
-  .sess .del:hover{color:var(--a1)}
   .empty-note{font-size:12px; color:var(--dim); text-align:center; padding:14px 8px; line-height:1.5}
 
   .sidefoot{display:grid; grid-template-columns:1fr 1fr; gap:7px}
@@ -150,7 +161,7 @@
     width:35px;height:35px;border-radius:10px;cursor:pointer;font-size:14px;color:var(--ink);
     background:#ffffff0f; border:1px solid var(--line); transition:.16s;
   }
-  .tools button:hover{background:#ffffff20; transform:translateY(-1px)}
+  .tools button:hover{background:#ffffff20}
   .tools button.on{background:linear-gradient(135deg,var(--a2),var(--a1)); color:#fff; box-shadow:0 0 16px -3px var(--a1)}
   #drawerBtn{display:none}
 
@@ -186,7 +197,7 @@
     padding:9px 14px; border-radius:999px; cursor:pointer; font:inherit; font-size:12.5px; color:var(--ink);
     background:#ffffff0d; border:1px solid var(--line); transition:.18s;
   }
-  .chips button:hover{background:linear-gradient(135deg,var(--a2),var(--a1)); border-color:transparent; transform:translateY(-2px)}
+  .chips button:hover{background:linear-gradient(135deg,var(--a2),var(--a1)); border-color:transparent}
 
   .row{display:flex; gap:9px; align-items:flex-end; animation:pop .22s cubic-bezier(.2,1.3,.4,1)}
   @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
@@ -223,8 +234,7 @@
   .acts button:hover{color:#fff; background:#ffffff1f}
   .acts button.speak{color:#ffb3d0; border-color:#ff3d8b55}
   .acts button.speak.speaking{
-    background:linear-gradient(135deg,var(--a2),var(--a1)); color:#fff; border-color:transparent;
-    animation:blink 1s infinite;
+    background:linear-gradient(135deg,var(--a2),var(--a1)); color:#fff; border-color:transparent; animation:blink 1s infinite;
   }
   .stamp{font-size:10px; color:#8a6b7c; padding:0 4px}
 
@@ -246,7 +256,7 @@
     flex:none; max-height:0; overflow:hidden; transition:max-height .3s ease;
     border-bottom:1px solid var(--line); background:#0d0410f2;
   }
-  #settings.open{max-height:340px; overflow-y:auto}
+  #settings.open{max-height:360px; overflow-y:auto}
   .setgrid{padding:14px 16px; display:flex; flex-direction:column; gap:11px}
   .setrow{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
   .setrow label{font-size:11px; letter-spacing:1.1px; text-transform:uppercase; color:var(--dim)}
@@ -254,7 +264,6 @@
     width:100%; resize:vertical; min-height:64px; padding:9px 11px; border-radius:11px;
     background:#ffffff0a; border:1px solid var(--line); color:var(--ink); font:inherit; font-size:13px; outline:0;
   }
-  .setgrid textarea:focus{border-color:var(--a1)}
   .setgrid select{
     padding:7px 9px; border-radius:9px; background:#ffffff0a; border:1px solid var(--line);
     color:var(--ink); font:inherit; font-size:12.5px; outline:0;
@@ -265,7 +274,6 @@
     flex:1; min-width:180px; padding:8px 11px; border-radius:10px;
     background:#ffffff0a; border:1px solid var(--line); color:var(--ink); font:inherit; font-size:12.5px; outline:0;
   }
-  .keyfield:focus{border-color:var(--a1)}
   .swatches{display:flex; gap:8px}
   .swatches button{
     width:26px; height:26px; border-radius:50%; cursor:pointer; border:2px solid transparent; transition:.16s; padding:0;
@@ -276,7 +284,6 @@
     padding:8px 16px; border-radius:10px; cursor:pointer; font:inherit; font-size:12px; font-weight:600;
     border:1px solid var(--line); background:#ffffff0d; color:var(--ink);
   }
-  .setfoot button:hover{background:#ffffff1a}
   .setfoot .save{background:linear-gradient(135deg,var(--a2),var(--a1)); border-color:transparent; color:#fff}
 
   footer{
@@ -307,9 +314,8 @@
     background:#ffffff0d; border:1px solid var(--line); color:var(--ink); transition:.16s;
     display:grid; place-items:center; padding:0;
   }
-  .cbtn:hover{background:#ffffff1f}
-  .cbtn.send{background:linear-gradient(135deg,var(--a2),var(--a1)); color:#fff; border-color:transparent; box-shadow:0 6px 18px -8px var(--a1)}
-  .cbtn.send:disabled{opacity:.45; cursor:not-allowed; box-shadow:none}
+  .cbtn.send{background:linear-gradient(135deg,var(--a2),var(--a1)); color:#fff; border-color:transparent}
+  .cbtn.send:disabled{opacity:.45; cursor:not-allowed}
   .cbtn.rec{background:#ff1f3d; color:#fff; animation:blink 1s infinite}
   .fineprint{display:flex; justify-content:space-between; font-size:10.5px; color:#8a6b7c; padding:6px 4px 0}
 
@@ -317,7 +323,7 @@
     position:fixed; z-index:60; left:50%; bottom:26px; transform:translate(-50%,20px);
     padding:9px 16px; border-radius:10px; font-size:12.5px; font-weight:600;
     background:#1c0714; border:1px solid var(--line); color:var(--ink);
-    opacity:0; pointer-events:none; transition:.25s;
+    opacity:0; pointer-events:none; transition:.25s; max-width:90vw; text-align:center;
   }
   #toast.show{opacity:1; transform:translate(-50%,0)}
 
@@ -342,6 +348,7 @@
 <body>
 <div id="aurora"><i></i><i></i><i></i></div>
 <canvas id="stars"></canvas>
+<div id="errbar" hidden><b>JS error</b><span id="errtext"></span><button id="errclear">chhupao</button></div>
 
 <div class="shell">
   <div class="app">
@@ -370,8 +377,8 @@
           <div class="st" id="status"><i></i>online</div>
         </div>
         <div class="tools">
-          <button id="themeBtn" title="Shuffle theme">✦</button>
-          <button id="ttsBtn" title="Auto-speak on/off">🔊</button>
+          <button id="themeBtn" title="Theme">✦</button>
+          <button id="ttsBtn" title="Auto-speak">🔊</button>
           <button id="settingsBtn" title="Settings">⚙</button>
         </div>
       </header>
@@ -384,8 +391,8 @@
 
       <section id="settings">
         <div class="setgrid">
-          <div class="setrow"><label for="persona">Zoe ka persona (system prompt)</label></div>
-          <textarea id="persona" placeholder="Zoe kaise baat kare…"></textarea>
+          <div class="setrow"><label for="persona">Persona (system prompt)</label></div>
+          <textarea id="persona"></textarea>
           <div class="setrow">
             <label for="model">Model</label>
             <select id="model">
@@ -394,23 +401,22 @@
               <option value="gemini-2.5-pro">gemini-2.5-pro</option>
               <option value="local">local stub (offline)</option>
             </select>
-            <label for="temp">Temperature</label>
+            <label for="temp">Temp</label>
             <input type="range" id="temp" min="0" max="2" step="0.1" value="0.9">
             <span class="val" id="tempVal">0.9</span>
           </div>
           <div class="setrow"><label for="keyField">API key</label></div>
           <div class="setrow">
-            <input id="keyField" class="keyfield" placeholder="Gemini API key (aistudio.google.com/apikey)"
-              autocomplete="off" spellcheck="false">
+            <input id="keyField" class="keyfield" placeholder="Gemini API key" autocomplete="off" spellcheck="false">
           </div>
           <div class="setrow">
-            <label>Accent theme</label>
+            <label>Theme</label>
             <div class="swatches" id="swatches">
-              <button data-theme="pink" style="background:linear-gradient(140deg,#ff1f3d,#ff3d8b)" title="Pink"></button>
-              <button data-theme="violet" style="background:linear-gradient(140deg,#7a2bff,#b46bff)" title="Violet"></button>
-              <button data-theme="cyber" style="background:linear-gradient(140deg,#2f6bff,#3df0ff)" title="Cyber"></button>
-              <button data-theme="ember" style="background:linear-gradient(140deg,#ff3d1f,#ff8a3d)" title="Ember"></button>
-              <button data-theme="mint" style="background:linear-gradient(140deg,#2fbf8a,#3dffb0)" title="Mint"></button>
+              <button data-theme="pink" style="background:linear-gradient(140deg,#ff1f3d,#ff3d8b)"></button>
+              <button data-theme="violet" style="background:linear-gradient(140deg,#7a2bff,#b46bff)"></button>
+              <button data-theme="cyber" style="background:linear-gradient(140deg,#2f6bff,#3df0ff)"></button>
+              <button data-theme="ember" style="background:linear-gradient(140deg,#ff3d1f,#ff8a3d)"></button>
+              <button data-theme="mint" style="background:linear-gradient(140deg,#2fbf8a,#3dffb0)"></button>
             </div>
           </div>
           <div class="setfoot">
@@ -425,15 +431,12 @@
       <footer>
         <div class="attachbar" id="attachbar"></div>
         <div class="composer">
-          <button class="cbtn" id="attachBtn" title="Attach image">📎</button>
+          <button class="cbtn" id="attachBtn" title="Image">📎</button>
           <textarea id="input" rows="1" placeholder="Zoe se kuch bhi pucho…"></textarea>
           <button class="cbtn" id="micBtn" title="Bol ke pucho">🎙</button>
           <button class="cbtn send" id="sendBtn" title="Send" disabled>➤</button>
         </div>
-        <div class="fineprint">
-          <span>Enter bhejta hai · Shift+Enter nayi line · Esc band karta hai</span>
-          <span id="counter"></span>
-        </div>
+        <div class="fineprint"><span>Enter bhejta hai · Shift+Enter nayi line</span><span id="counter"></span></div>
       </footer>
     </main>
   </div>
@@ -443,80 +446,83 @@
 <div id="toast"></div>
 
 <script>
-(() => {
+(function () {
   'use strict';
 
-  const KEY = 'zoe.sessions.v1';
-  const CFG = 'zoe.cfg.v1';
-  const TTSKEY = 'zoe.tts';
-  const NKEY = 'zoe.notice';
-  const MAX_ATTACH = 3;
+  /* ---------- error bar ---------- */
+  var errbar = document.getElementById('errbar');
+  var errtext = document.getElementById('errtext');
+  function showErr(msg) {
+    errtext.textContent = String(msg).slice(0, 400);
+    errbar.hidden = false;
+  }
+  window.addEventListener('error', function (e) {
+    showErr(e.message + ' @ ' + (e.filename || '') + ':' + (e.lineno || 0));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    showErr('Promise: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+  });
+  document.getElementById('errclear').onclick = function () { errbar.hidden = true; };
 
-  const $ = id => document.getElementById(id);
-  const log = $('log'), input = $('input'), sendBtn = $('sendBtn'), sessionsEl = $('sessions');
-  const sidebar = $('sidebar'), avatar = $('avatar'), statusEl = $('status');
-  const counter = $('counter'), attachbar = $('attachbar'), fileInput = $('fileInput');
-  const settings = $('settings'), persona = $('persona'), model = $('model'), temp = $('temp');
-  const tempVal = $('tempVal'), keyField = $('keyField'), notice = $('notice');
+  /* ---------- refs ---------- */
+  var KEY = 'zoe.sessions.v1', CFG = 'zoe.cfg.v1', TTSKEY = 'zoe.tts', NKEY = 'zoe.notice';
+  var MAX_ATTACH = 3;
 
-  let sessions = [];
-  let current = null;
-  let pending = [];
-  let busy = false;
-  let ttsOn = localStorage.getItem(TTSKEY) !== '0';
-  let recognizer = null;
-  let speakingBtn = null;
+  function $(id) { return document.getElementById(id); }
+  var log = $('log'), input = $('input'), sendBtn = $('sendBtn'), sessionsEl = $('sessions');
+  var sidebar = $('sidebar'), avatar = $('avatar'), statusEl = $('status');
+  var counter = $('counter'), attachbar = $('attachbar'), fileInput = $('fileInput');
+  var settings = $('settings'), persona = $('persona'), model = $('model'), temp = $('temp');
+  var tempVal = $('tempVal'), keyField = $('keyField'), notice = $('notice');
 
-  const DEFAULTS = {
-    persona: 'You are Zoe — a warm, playful 24 year old girl. Reply in Hinglish by default (Roman script), switching to English only if the user writes English. Keep answers short and direct, 2-4 sentences. Be a little flirty and casual, never robotic. Use search for anything factual, current, or local. Say where facts came from plainly, never cite URLs inline.',
+  var sessions = [], current = null, pending = [], busy = false;
+  var ttsOn = localStorage.getItem(TTSKEY) !== '0';
+  var recognizer = null, speakingBtn = null;
+
+  var DEFAULTS = {
+    persona: 'You are Zoe — a warm, playful 24 year old girl. Reply in Hinglish (Roman script) by default, English only if the user writes English. Short answers, 2-4 sentences. Be a little flirty and casual, never robotic. Use search for anything factual, current or local.',
     model: 'gemini-2.5-flash',
     temp: 0.9,
     theme: 'pink',
     key: 'AQ.Ab8RN6Lko8J1sEOsc9cI3qN9nYCbDp-bXMfDaSEurMo87Ux8wA'
   };
-  let cfg = { ...DEFAULTS };
+  var cfg = Object.assign({}, DEFAULTS);
 
-  const loadAll = () => {
-    try { const r = JSON.parse(localStorage.getItem(KEY) || '[]'); sessions = Array.isArray(r) ? r : []; }
-    catch (e) { sessions = []; }
-    try { const c = JSON.parse(localStorage.getItem(CFG) || '{}'); cfg = { ...DEFAULTS, ...c }; }
-    catch (e) { cfg = { ...DEFAULTS }; }
+  function loadAll() {
+    try { var r = JSON.parse(localStorage.getItem(KEY) || '[]'); sessions = Array.isArray(r) ? r : []; } catch (e) { sessions = []; }
+    try { var c = JSON.parse(localStorage.getItem(CFG) || '{}'); cfg = Object.assign({}, DEFAULTS, c); } catch (e) { cfg = Object.assign({}, DEFAULTS); }
     if (!cfg.key) cfg.key = DEFAULTS.key;
-  };
-  const saveSessions = () => {
+  }
+  function saveSessions() {
     try { localStorage.setItem(KEY, JSON.stringify(sessions)); }
-    catch (e) { sessions = sessions.slice(0, 8); toast('Storage full — purane chats hataye'); }
-  };
-  const saveCfg = () => {
-    try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) {}
-  };
+    catch (e) { sessions = sessions.slice(0, 8); toast('Storage full'); }
+  }
+  function saveCfg() { try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) {} }
 
-  const uid = () => Math.random().toString(36).slice(2, 10);
-  const now = () => Date.now();
-  const stamp = ts => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+  function now() { return Date.now(); }
+  function stamp(ts) { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
 
-  let toastTimer;
+  var toastTimer;
   function toast(msg) {
-    const t = $('toast');
+    var t = $('toast');
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2000);
   }
 
   function md(src) {
-    let h = String(src || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    h = h.replace(/```([\s\S]*?)```/g, (m, c) => '<pre><code>' + c.replace(/^\n/, '') + '</code></pre>');
+    var h = String(src || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    h = h.replace(/```([\s\S]*?)```/g, function (m, c) { return '<pre><code>' + c.replace(/^\n/, '') + '</code></pre>'; });
     h = h.replace(/`([^`\n]+)`/g, '<code>$1</code>');
     h = h.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
-    h = h.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>');
     h = h.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-    h = h.replace(/(^|\s)(https?:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
     return h;
   }
 
   /* ---------- voice ---------- */
-  let voices = [];
+  var voices = [];
   function loadVoices() { try { voices = speechSynthesis.getVoices() || []; } catch (e) { voices = []; } }
   if ('speechSynthesis' in window) {
     loadVoices();
@@ -524,12 +530,12 @@
   }
 
   function pickVoice() {
-    const pref = ['hi-IN', 'en-IN', 'en-GB', 'en-US', 'en-AU'];
-    const female = /(female|zira|samantha|heera|kalpana|swara|neerja|priya|aditi|veena|google हिन्दी|google uk english female|google us english|hindi)/i;
-    let best = null, bestScore = -1;
-    for (const v of voices) {
-      let s = 0;
-      const idx = pref.indexOf(v.lang);
+    var pref = ['hi-IN', 'en-IN', 'en-GB', 'en-US', 'en-AU'];
+    var female = /(female|zira|samantha|heera|kalpana|swara|neerja|priya|aditi|veena|hindi|uk english female|us english)/i;
+    var best = null, bestScore = -1;
+    for (var i = 0; i < voices.length; i++) {
+      var v = voices[i], s = 0;
+      var idx = pref.indexOf(v.lang);
       if (idx >= 0) s += (pref.length - idx) * 10;
       if (/^hi/i.test(v.lang)) s += 9;
       if (female.test(v.name)) s += 25;
@@ -547,21 +553,16 @@
   function speak(text, btn) {
     if (!('speechSynthesis' in window)) { toast('Yahan voice support nahi'); return; }
     stopSpeak();
-    const clean = String(text || '')
-      .replace(/```[\s\S]*?```/g, ' code block ')
-      .replace(/https?:\/\/\S+/g, '')
-      .replace(/[`*_#>|]/g, '');
+    var clean = String(text || '').replace(/```[\s\S]*?```/g, ' code ').replace(/https?:\/\/\S+/g, '').replace(/[`*_#>|]/g, '');
     if (!clean.trim()) return;
-    const u = new SpeechSynthesisUtterance(clean);
-    const v = pickVoice();
+    var u = new SpeechSynthesisUtterance(clean);
+    var v = pickVoice();
     if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'hi-IN'; }
-    u.rate = 1.02;
-    u.pitch = 1.15;
+    u.rate = 1.02; u.pitch = 1.15;
     if (btn) {
       speakingBtn = btn;
       btn.classList.add('speaking');
-      u.onend = () => { btn.classList.remove('speaking'); if (speakingBtn === btn) speakingBtn = null; };
-      u.onerror = () => { btn.classList.remove('speaking'); if (speakingBtn === btn) speakingBtn = null; };
+      u.onend = u.onerror = function () { btn.classList.remove('speaking'); if (speakingBtn === btn) speakingBtn = null; };
     }
     speechSynthesis.speak(u);
   }
@@ -569,161 +570,140 @@
   /* ---------- render ---------- */
   function renderSessions() {
     sessionsEl.innerHTML = '';
-    if (!sessions.length) {
-      sessionsEl.innerHTML = '<div class="empty-note">Abhi koi chat nahi.<br>Upar se shuru karo.</div>';
-      return;
-    }
-    sessions.forEach(s => {
-      const row = document.createElement('div');
+    if (!sessions.length) { sessionsEl.innerHTML = '<div class="empty-note">Abhi koi chat nahi.<br>Upar se shuru karo.</div>'; return; }
+    sessions.forEach(function (s) {
+      var row = document.createElement('div');
       row.className = 'sess' + (current && current.id === s.id ? ' on' : '');
-      const p = document.createElement('p');
+      var p = document.createElement('p');
       p.textContent = s.title || 'Untitled';
-      const del = document.createElement('button');
-      del.className = 'del';
-      del.textContent = '✕';
-      del.onclick = e => { e.stopPropagation(); removeSession(s.id); };
-      row.append(p, del);
-      row.onclick = () => openSession(s.id);
+      var del = document.createElement('button');
+      del.className = 'del'; del.textContent = '✕';
+      del.onclick = function (e) { e.stopPropagation(); removeSession(s.id); };
+      row.appendChild(p); row.appendChild(del);
+      row.onclick = function () { openSession(s.id); };
       sessionsEl.appendChild(row);
     });
   }
 
   function heroNode() {
-    const d = document.createElement('div');
+    var d = document.createElement('div');
     d.className = 'hero';
     d.innerHTML = '<div class="big">✦</div><h2>Hey, main Zoe hoon</h2><p>Kuch bhi pucho — main Google se dhoond ke bataungi.</p><div class="chips"></div>';
-    const chips = d.querySelector('.chips');
-    ['Aaj ka mausam batao', 'IPL ka latest score', 'Ek joke sunao', 'Chhota bio likho'].forEach(t => {
-      const b = document.createElement('button');
+    var chips = d.querySelector('.chips');
+    ['Aaj ka mausam batao', 'Ek joke sunao', 'Chhota bio likho'].forEach(function (t) {
+      var b = document.createElement('button');
       b.textContent = t;
-      b.onclick = () => { input.value = t; autoGrow(); send(); };
+      b.onclick = function () { input.value = t; autoGrow(); send(); };
       chips.appendChild(b);
     });
     return d;
   }
 
   function bubble(m) {
-    const row = document.createElement('div');
+    var row = document.createElement('div');
     row.className = 'row ' + (m.role === 'me' ? 'me' : 'ai');
-    const mini = document.createElement('div');
+    var mini = document.createElement('div');
     mini.className = 'mini';
     mini.textContent = m.role === 'me' ? 'You' : 'Z';
     mini.style.fontSize = m.role === 'me' ? '8.5px' : '11px';
 
-    const col = document.createElement('div');
+    var col = document.createElement('div');
     col.className = 'col';
-    const bub = document.createElement('div');
+    var bub = document.createElement('div');
     bub.className = 'bub';
 
-    (m.images || []).forEach(src => {
-      const img = document.createElement('img');
-      img.className = 'attach';
-      img.src = src;
-      img.alt = 'attachment';
+    (m.images || []).forEach(function (src) {
+      var img = document.createElement('img');
+      img.className = 'attach'; img.src = src; img.alt = '';
       bub.appendChild(img);
     });
 
-    const txt = document.createElement('div');
+    var txt = document.createElement('div');
     txt.className = 'txt';
     txt.innerHTML = md(m.text);
     bub.appendChild(txt);
 
     if (m.sources && m.sources.length) {
-      const src = document.createElement('div');
+      var src = document.createElement('div');
       src.className = 'sources';
-      m.sources.forEach(s => {
-        const a = document.createElement('a');
-        a.href = s.uri;
-        a.target = '_blank';
-        a.rel = 'noopener';
+      m.sources.forEach(function (s) {
+        var a = document.createElement('a');
+        a.href = s.uri; a.target = '_blank'; a.rel = 'noopener';
         a.textContent = s.title || s.uri.replace(/^https?:\/\//, '');
         src.appendChild(a);
       });
       bub.appendChild(src);
     }
 
-    const acts = document.createElement('div');
+    var acts = document.createElement('div');
     acts.className = 'acts';
 
     if (m.role === 'ai') {
-      const say = document.createElement('button');
-      say.className = 'speak';
-      say.textContent = '🔊 Suno';
-      say.onclick = () => speak(m.text, say);
+      var say = document.createElement('button');
+      say.className = 'speak'; say.textContent = '🔊 Suno';
+      say.onclick = function () { speak(m.text, say); };
       acts.appendChild(say);
     }
-
-    const copy = document.createElement('button');
+    var copy = document.createElement('button');
     copy.textContent = 'Copy';
-    copy.onclick = async () => {
-      try { await navigator.clipboard.writeText(m.text || ''); toast('Copy ho gaya'); }
-      catch (e) { toast('Copy block ho gaya'); }
+    copy.onclick = function () {
+      navigator.clipboard.writeText(m.text || '').then(function () { toast('Copy ho gaya'); }, function () { toast('Copy block'); });
     };
     acts.appendChild(copy);
-
     if (m.role === 'ai') {
-      const redo = document.createElement('button');
+      var redo = document.createElement('button');
       redo.textContent = 'Redo';
-      redo.onclick = () => regenerate(m.id);
+      redo.onclick = function () { regenerate(m.id); };
       acts.appendChild(redo);
     }
-    const del = document.createElement('button');
+    var del = document.createElement('button');
     del.textContent = 'Delete';
-    del.onclick = () => deleteMessage(m.id);
+    del.onclick = function () { deleteMessage(m.id); };
     acts.appendChild(del);
 
-    const st = document.createElement('div');
-    st.className = 'stamp';
-    st.textContent = stamp(m.ts);
+    var st = document.createElement('div');
+    st.className = 'stamp'; st.textContent = stamp(m.ts);
 
-    col.append(bub, acts, st);
-    row.append(mini, col);
+    col.appendChild(bub); col.appendChild(acts); col.appendChild(st);
+    row.appendChild(mini); row.appendChild(col);
     return row;
   }
 
   function renderLog() {
     log.innerHTML = '';
     if (!current || !current.messages.length) { log.appendChild(heroNode()); return; }
-    current.messages.forEach(m => log.appendChild(bubble(m)));
+    current.messages.forEach(function (m) { log.appendChild(bubble(m)); });
     log.scrollTop = log.scrollHeight;
   }
 
   function typingNode() {
-    const row = document.createElement('div');
-    row.className = 'row ai';
-    row.id = 'typing';
-    const mini = document.createElement('div');
-    mini.className = 'mini';
-    mini.textContent = 'Z';
-    const col = document.createElement('div');
+    var row = document.createElement('div');
+    row.className = 'row ai'; row.id = 'typing';
+    var mini = document.createElement('div');
+    mini.className = 'mini'; mini.textContent = 'Z';
+    var col = document.createElement('div');
     col.className = 'col';
-    const bub = document.createElement('div');
+    var bub = document.createElement('div');
     bub.className = 'bub typing';
     bub.innerHTML = 'dekh rahi hoon <span class="tdots"><span></span><span></span><span></span></span>';
-    col.appendChild(bub);
-    row.append(mini, col);
+    col.appendChild(bub); row.appendChild(mini); row.appendChild(col);
     return row;
   }
 
   /* ---------- sessions ---------- */
   function newSession() {
-    const s = { id: uid(), title: '', createdAt: now(), messages: [] };
-    sessions.unshift(s);
-    saveSessions();
-    openSession(s.id);
+    var s = { id: uid(), title: '', createdAt: now(), messages: [] };
+    sessions.unshift(s); saveSessions(); openSession(s.id);
   }
-
   function openSession(id) {
-    current = sessions.find(s => s.id === id) || null;
+    current = sessions.find(function (s) { return s.id === id; }) || null;
     if (!current) { newSession(); return; }
-    renderSessions();
-    renderLog();
+    renderSessions(); renderLog();
     sidebar.classList.remove('open');
     input.focus();
   }
-
   function removeSession(id) {
-    sessions = sessions.filter(s => s.id !== id);
+    sessions = sessions.filter(function (s) { return s.id !== id; });
     saveSessions();
     if (current && current.id === id) {
       current = null;
@@ -731,15 +711,376 @@
       else { renderSessions(); renderLog(); }
     } else renderSessions();
   }
-
   function deleteMessage(mid) {
     if (!current) return;
-    current.messages = current.messages.filter(m => m.id !== mid);
-    saveSessions();
-    renderLog();
+    current.messages = current.messages.filter(function (m) { return m.id !== mid; });
+    saveSessions(); renderLog();
   }
-
   function regenerate(mid) {
     if (!current || busy) return;
-    const i = current.messages.findIndex(m => m.id === mid);
-    if (i < 0)
+    var i = current.messages.findIndex(function (m) { return m.id === mid; });
+    if (i < 0) return;
+    var before = current.messages.slice(0, i).filter(function (m) { return m.role === 'me'; }).pop();
+    current.messages.splice(i, 1);
+    saveSessions(); renderLog();
+    if (before) reply(before.text);
+  }
+
+  /* ---------- stub ---------- */
+  function localReply(t) {
+    t = (t || '').trim();
+    if (/\b(hi|hey|hello|namaste)\b/i.test(t)) return 'Hey. Kya scene hai?';
+    if (/\bjoke\b/i.test(t)) return 'Ek SQL query bar me gayi, do tables se boli: "May I join you?"';
+    if (/\btime\b/i.test(t)) return 'Abhi ' + new Date().toLocaleTimeString() + ' baj rahe hain.';
+    return 'Offline stub hoon. Settings me key daal do, phir main Google se dhoond ke bataungi.';
+  }
+
+  /* ---------- api ---------- */
+  function toContent(m) {
+    var parts = [];
+    (m.images || []).forEach(function (d) {
+      var i = d.indexOf(',');
+      if (i < 0) return;
+      var mime = (d.slice(0, i).match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+      parts.push({ inlineData: { mimeType: mime, data: d.slice(i + 1) } });
+    });
+    if (m.text) parts.push({ text: m.text });
+    return { role: m.role === 'me' ? 'user' : 'model', parts: parts };
+  }
+
+  function post(url, body) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.key },
+      body: JSON.stringify(body)
+    });
+  }
+
+  function apiReply(history) {
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.model) + ':generateContent';
+    var base = {
+      systemInstruction: { parts: [{ text: cfg.persona }] },
+      contents: history.map(toContent),
+      generationConfig: { temperature: Number(cfg.temp) || 0.9, maxOutputTokens: 1024 }
+    };
+    var grounded = Object.assign({}, base, { tools: [{ google_search: {} }] });
+
+    return post(url, grounded).then(function (res) {
+      if (res.status === 400 || res.status === 404) return post(url, base);
+      return res;
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (detail) {
+          var msg = 'HTTP ' + res.status;
+          try { var j = JSON.parse(detail); if (j.error && j.error.message) msg = j.error.message; } catch (e) {}
+          if (res.status === 400 || res.status === 403) notice.hidden = false;
+          throw new Error(msg);
+        });
+      }
+      return res.json();
+    }).then(function (data) {
+      var cand = (data.candidates && data.candidates[0]) || null;
+      var parts = (cand && cand.content && cand.content.parts) || [];
+      var text = parts.map(function (p) { return p.text; }).filter(Boolean).join('\n').trim();
+      var sources = [];
+      var gm = cand && cand.groundingMetadata;
+      if (gm && gm.groundingChunks) {
+        sources = gm.groundingChunks
+          .map(function (c) { return (c.web && c.web.uri) ? { uri: c.web.uri, title: c.web.title } : null; })
+          .filter(Boolean).slice(0, 4);
+      }
+      if (!text) throw new Error('Khaali jawab aaya');
+      return { text: text, sources: sources };
+    });
+  }
+
+  /* ---------- reply ---------- */
+  function idle() {
+    busy = false;
+    avatar.classList.remove('pulse');
+    statusEl.classList.remove('busy');
+    statusEl.innerHTML = '<i></i>online';
+    sendBtn.disabled = input.value.trim() === '' && !pending.length;
+  }
+
+  function reply(sourceText) {
+    if (!current) return;
+    busy = true;
+    sendBtn.disabled = true;
+    avatar.classList.add('pulse');
+    statusEl.classList.add('busy');
+    statusEl.innerHTML = '<i></i>dekh rahi hoon…';
+    log.appendChild(typingNode());
+    log.scrollTop = log.scrollHeight;
+
+    var history = current.messages.slice();
+    var useApi = cfg.model !== 'local' && cfg.key;
+
+    var run = useApi
+      ? apiReply(history).catch(function (err) { return { text: 'Ruk gayi: ' + err.message, sources: [] }; })
+      : new Promise(function (r) { setTimeout(function () { r({ text: localReply(sourceText), sources: [] }); }, 500); });
+
+    run.then(function (out) {
+      var node = $('typing');
+      if (node) node.remove();
+      if (!current) { idle(); return; }
+      current.messages.push({ id: uid(), role: 'ai', text: out.text, sources: out.sources, ts: now() });
+      saveSessions(); renderLog(); idle();
+      if (ttsOn) speak(out.text, null);
+    });
+  }
+
+  /* ---------- send ---------- */
+  function send() {
+    if (busy) return;
+    var text = input.value.trim();
+    if (!text && !pending.length) return;
+    if (!current) newSession();
+    stopSpeak();
+
+    current.messages.push({ id: uid(), role: 'me', text: text, ts: now(), images: pending.slice() });
+    if (!current.title) current.title = (text || 'Image').slice(0, 42);
+    saveSessions();
+
+    input.value = ''; pending = [];
+    renderAttachments(); autoGrow();
+    sendBtn.disabled = true;
+    renderSessions(); renderLog();
+    reply(text);
+  }
+
+  /* ---------- attachments ---------- */
+  function renderAttachments() {
+    attachbar.innerHTML = '';
+    attachbar.classList.toggle('show', pending.length > 0);
+    pending.forEach(function (src, i) {
+      var d = document.createElement('div');
+      d.className = 'thumb';
+      var img = document.createElement('img');
+      img.src = src;
+      var x = document.createElement('button');
+      x.textContent = '✕';
+      x.onclick = function () { pending.splice(i, 1); renderAttachments(); };
+      d.appendChild(img); d.appendChild(x);
+      attachbar.appendChild(d);
+    });
+  }
+  function addFiles(files) {
+    Array.prototype.slice.call(files, 0, MAX_ATTACH - pending.length).forEach(function (f) {
+      if (!f.type || f.type.indexOf('image/') !== 0) return;
+      if (f.size > 2.5e6) { toast('Image badi hai'); return; }
+      var r = new FileReader();
+      r.onload = function () { pending.push(r.result); renderAttachments(); };
+      r.readAsDataURL(f);
+    });
+  }
+
+  /* ---------- input ---------- */
+  function autoGrow() {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+    counter.textContent = input.value.length ? input.value.length + ' ch' : '';
+    sendBtn.disabled = busy || (input.value.trim() === '' && !pending.length);
+  }
+
+  function bind(id, fn) {
+    var el = $(id);
+    if (!el) { showErr('element nahi mila: #' + id); return; }
+    el.addEventListener('click', function (ev) {
+      try { fn(ev); } catch (e) { showErr(id + ' → ' + e.message); }
+    });
+  }
+
+  input.addEventListener('input', autoGrow);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+  input.addEventListener('paste', function (e) {
+    var items = Array.prototype.slice.call((e.clipboardData && e.clipboardData.items) || [])
+      .filter(function (i) { return i.type.indexOf('image/') === 0; });
+    if (!items.length) return;
+    e.preventDefault();
+    addFiles(items.map(function (i) { return i.getAsFile(); }).filter(Boolean));
+  });
+
+  bind('sendBtn', send);
+  bind('attachBtn', function () { fileInput.click(); });
+  fileInput.addEventListener('change', function () { addFiles(fileInput.files); fileInput.value = ''; });
+
+  /* ---------- mic ---------- */
+  bind('micBtn', function () {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var btn = $('micBtn');
+    if (!SR) { toast('Is browser me mic support nahi — Chrome use karo'); return; }
+    if (recognizer) { try { recognizer.stop(); } catch (e) {} return; }
+
+    var start = function () {
+      stopSpeak();
+      recognizer = new SR();
+      recognizer.lang = 'hi-IN';
+      recognizer.interimResults = true;
+      recognizer.onresult = function (e) {
+        var out = '';
+        for (var i = 0; i < e.results.length; i++) out += e.results[i][0].transcript;
+        input.value = out;
+        autoGrow();
+      };
+      recognizer.onend = function () { recognizer = null; btn.classList.remove('rec'); };
+      recognizer.onerror = function (e) {
+        recognizer = null;
+        btn.classList.remove('rec');
+        toast(e.error === 'not-allowed' ? 'Mic permission do' : 'Mic error: ' + e.error);
+      };
+      btn.classList.add('rec');
+      try { recognizer.start(); } catch (e) { toast('Mic start nahi hua'); }
+    };
+
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(function (s) { s.getTracks().forEach(function (t) { t.stop(); }); start(); })
+        .catch(function (e) { toast('Mic permission: ' + e.name); });
+    } else { start(); }
+  });
+
+  /* ---------- tts toggle ---------- */
+  function paintTts() {
+    $('ttsBtn').classList.toggle('on', ttsOn);
+    $('ttsBtn').textContent = ttsOn ? '🔊' : '🔇';
+  }
+  bind('ttsBtn', function () {
+    ttsOn = !ttsOn;
+    localStorage.setItem(TTSKEY, ttsOn ? '1' : '0');
+    paintTts();
+    toast(ttsOn ? 'Jawab bol ke sunaye jayenge' : 'Auto-speak band');
+    if (!ttsOn) stopSpeak();
+  });
+
+  /* ---------- theme ---------- */
+  var THEMES = ['pink', 'violet', 'cyber', 'ember', 'mint'];
+  function setTheme(t) {
+    if (t === 'pink') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+    Array.prototype.forEach.call($('swatches').children, function (b) {
+      b.classList.toggle('sel', b.dataset.theme === t);
+    });
+    cfg.theme = t; saveCfg();
+  }
+  bind('themeBtn', function () { setTheme(THEMES[(THEMES.indexOf(cfg.theme) + 1) % THEMES.length]); });
+  $('swatches').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-theme]');
+    if (b) setTheme(b.dataset.theme);
+  });
+
+  /* ---------- settings ---------- */
+  function openSettings() {
+    persona.value = cfg.persona;
+    model.value = cfg.model;
+    temp.value = cfg.temp;
+    tempVal.textContent = cfg.temp;
+    keyField.value = cfg.key;
+    setTheme(cfg.theme);
+    settings.classList.add('open');
+  }
+  function closeSettings() { settings.classList.remove('open'); }
+
+  bind('settingsBtn', function () {
+    if (settings.classList.contains('open')) closeSettings();
+    else openSettings();
+  });
+  temp.addEventListener('input', function () { tempVal.textContent = temp.value; });
+  bind('saveSet', function () {
+    cfg.persona = persona.value.trim() || DEFAULTS.persona;
+    cfg.model = model.value;
+    cfg.temp = Number(temp.value);
+    cfg.key = keyField.value.trim() || DEFAULTS.key;
+    saveCfg(); closeSettings();
+    toast('Save ho gaya');
+  });
+  bind('resetSet', function () {
+    cfg = Object.assign({}, DEFAULTS, { theme: cfg.theme });
+    saveCfg(); openSettings();
+    toast('Reset ho gaya');
+  });
+  bind('noticeClose', function () { localStorage.setItem(NKEY, '1'); notice.hidden = true; });
+
+  /* ---------- drawer ---------- */
+  bind('drawerBtn', function () { sidebar.classList.toggle('open'); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      closeSettings(); sidebar.classList.remove('open');
+      if (recognizer) { try { recognizer.stop(); } catch (x) {} }
+      stopSpeak();
+    }
+  });
+
+  /* ---------- export ---------- */
+  function download(name, text, type) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: type }));
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  function datestamp() { return new Date().toISOString().slice(0, 10); }
+
+  bind('exportTxt', function () {
+    if (!sessions.length) { toast('Kuch nahi hai'); return; }
+    var out = sessions.map(function (s) {
+      return '=== ' + (s.title || 'Untitled') + ' ===\n' + s.messages.map(function (m) {
+        return (m.role === 'me' ? 'You: ' : 'Zoe: ') + (m.text || '[image]');
+      }).join('\n');
+    }).join('\n\n');
+    download('zoeai-' + datestamp() + '.txt', out, 'text/plain');
+    toast('Export ho gaya');
+  });
+  bind('exportJson', function () {
+    if (!sessions.length) { toast('Kuch nahi hai'); return; }
+    download('zoeai-' + datestamp() + '.json', JSON.stringify({ cfg: cfg, sessions: sessions }, null, 2), 'application/json');
+    toast('Export ho gaya');
+  });
+  bind('newChat', newSession);
+
+  /* ---------- stars ---------- */
+  var cv = $('stars'), cx = cv.getContext('2d'), stars = [];
+  function seedStars() {
+    cv.width = innerWidth; cv.height = innerHeight;
+    stars = [];
+    for (var i = 0; i < Math.round(innerWidth / 9); i++) {
+      stars.push({
+        x: Math.random() * cv.width, y: Math.random() * cv.height,
+        r: Math.random() * 1.2 + 0.2, a: Math.random() * 0.7 + 0.15, s: Math.random() * 0.014 + 0.003
+      });
+    }
+  }
+  function drawStars() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    stars.forEach(function (st) {
+      st.a += st.s;
+      cx.beginPath();
+      cx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      cx.fillStyle = 'rgba(255,225,240,' + (0.25 + Math.abs(Math.sin(st.a)) * 0.6).toFixed(3) + ')';
+      cx.fill();
+    });
+    requestAnimationFrame(drawStars);
+  }
+  addEventListener('resize', seedStars);
+
+  /* ---------- boot ---------- */
+  try {
+    loadAll();
+    setTheme(cfg.theme);
+    paintTts();
+    seedStars();
+    drawStars();
+    renderSessions();
+    if (sessions.length) openSession(sessions[0].id);
+    else renderLog();
+    autoGrow();
+    statusEl.innerHTML = '<i></i>ready';
+  } catch (e) {
+    showErr('boot: ' + e.message);
+  }
+})();
+</script>
+</body>
+</html>
