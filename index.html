@@ -1,0 +1,104 @@
+
+<div id="aurora"><i></i><i></i><i></i></div>
+<canvas id="stars"></canvas>
+
+<div class="shell">
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="logo">Z</div>
+        <div><b>ZoeAi</b><span>your girl</span></div>
+      </div>
+      <button class="newbtn" id="newChat">+ New Chat</button>
+      <div class="sessions" id="sessions"></div>
+      <div class="sidefoot">
+        <button id="exportTxt">Export.txt</button>
+        <button id="exportJson">Export.json</button>
+      </div>
+    </aside>
+
+    <main>
+      <header>
+        <button class="tools" id="drawerWrap" hidden=""></button>
+        <button id="drawerBtn" title="Chats">☰</button>
+        <div class="avatar" id="avatar">
+          <div class="ring"></div>
+          <div class="pic">Z</div>
+        </div>
+        <div class="who">
+          <h1>ZoeAi <em>ai</em></h1>
+          <div class="st" id="status"><i></i>online</div>
+        </div>
+        <div class="tools">
+          <button id="themeBtn" title="Shuffle theme">✦</button>
+          <button id="ttsBtn" title="Read replies aloud">🔊</button>
+          <button id="settingsBtn" title="Settings">⚙</button>
+        </div>
+      </header>
+
+      <section id="settings">
+        <div class="setgrid">
+          <div class="setrow">
+            <label for="persona">Zoe ka persona (system prompt)</label>
+          </div>
+          <textarea id="persona" placeholder="Zoe kaise baat kare…"></textarea>
+          <div class="setrow">
+            <label for="model">Model</label>
+            <select id="model">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (fast)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+              <option value="local">local stub (offline)</option>
+            </select>
+            <label for="temp">Temperature</label>
+            <input type="range" id="temp" min="0" max="2" step="0.1" value="0.9">
+            <span class="val" id="tempVal">0.9</span>
+          </div>
+          <div class="setrow">
+            <label for="apikey">API key</label>
+            <input type="range" id="apikey" hidden="">
+          </div>
+          <div class="setrow">
+            <input id="keyField" placeholder="Gemini API key (optional)" autocomplete="off" spellcheck="false" style="flex:1;min-width:180px;padding:8px 11px;border-radius:10px;background:#ffffff0a;border:1px solid var(--line);color:var(--ink);font:inherit;font-size:12.5px;outline:0">
+          </div>
+          <div class="setrow">
+            <label>Accent theme</label>
+            <div class="swatches" id="swatches">
+              <button data-theme="pink" style="background:linear-gradient(140deg,#ff1f3d,#ff3d8b)" title="Pink"></button>
+              <button data-theme="violet" style="background:linear-gradient(140deg,#7a2bff,#b46bff)" title="Violet"></button>
+              <button data-theme="cyber" style="background:linear-gradient(140deg,#2f6bff,#3df0ff)" title="Cyber"></button>
+              <button data-theme="ember" style="background:linear-gradient(140deg,#ff3d1f,#ff8a3d)" title="Ember"></button>
+              <button data-theme="mint" style="background:linear-gradient(140deg,#2fbf8a,#3dffb0)" title="Mint"></button>
+            </div>
+          </div>
+          <div class="setfoot">
+            <button id="resetSet">Reset</button>
+            <button class="save" id="saveSet">Save</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="log"></div>
+
+      <footer>
+        <div class="attachbar" id="attachbar"></div>
+        <div class="composer">
+          <button class="cbtn" id="attachBtn" title="Attach image">📎</button>
+          <textarea id="input" rows="1" placeholder="Zoe se kuch bhi pucho…"></textarea>
+          <button class="cbtn" id="micBtn" title="Dictate">🎙</button>
+          <button class="cbtn send" id="sendBtn" title="Send" disabled="">➤</button>
+        </div>
+        <div class="fineprint">
+          <span>Enter bhejta hai · Shift+Enter nayi line · Esc band karta hai</span>
+          <span id="counter"></span>
+        </div>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" multiple="" hidden="">
+<div id="toast"></div>
+
+
+
