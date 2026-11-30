@@ -4,6 +4,7 @@
   const KEY = 'zoe.sessions.v1';
   const CFG = 'zoe.cfg.v1';
   const TTSKEY = 'zoe.tts';
+  const NKEY = 'zoe.notice';
   const MAX_ATTACH = 3;
 
   const $ = id => document.getElementById(id);
@@ -11,17 +12,18 @@
   const sidebar = $('sidebar'), avatar = $('avatar'), statusEl = $('status');
   const counter = $('counter'), attachbar = $('attachbar'), fileInput = $('fileInput');
   const settings = $('settings'), persona = $('persona'), model = $('model'), temp = $('temp');
-  const tempVal = $('tempVal'), keyField = $('keyField');
+  const tempVal = $('tempVal'), keyField = $('keyField'), notice = $('notice');
 
   let sessions = [];
   let current = null;
   let pending = [];
   let busy = false;
-  let ttsOn = localStorage.getItem(TTSKEY) === '1';
+  let ttsOn = localStorage.getItem(TTSKEY) !== '0';
   let recognizer = null;
+  let speakingBtn = null;
 
   const DEFAULTS = {
-    persona: 'You are Zoe — warm, playful, direct. Short answers by default. No filler.',
+    persona: 'You are Zoe — a warm, playful 24 year old girl. Reply in Hinglish by default (Roman script), switching to English only if the user writes English. Keep answers short and direct, 2-4 sentences. Be a little flirty and casual, never robotic. When you use facts from search, say it plainly.',
     model: 'gemini-2.5-flash',
     temp: 0.9,
     theme: 'pink',
@@ -32,13 +34,13 @@
   /* ---------- storage ---------- */
   const loadAll = () => {
     try { const r = JSON.parse(localStorage.getItem(KEY) || '[]'); sessions = Array.isArray(r) ? r : []; }
-    catch { sessions = []; }
+    catch (e) { sessions = []; }
     try { const c = JSON.parse(localStorage.getItem(CFG) || '{}'); cfg = { ...DEFAULTS, ...c }; }
-    catch { cfg = { ...DEFAULTS }; }
+    catch (e) { cfg = { ...DEFAULTS }; }
   };
   const saveSessions = () => {
     try { localStorage.setItem(KEY, JSON.stringify(sessions)); }
-    catch { sessions = sessions.slice(0, 8); toast('Storage full — purane chats hataye'); }
+    catch (e) { sessions = sessions.slice(0, 8); toast('Storage full — purane chats hataye'); }
   };
   const saveCfg = () => {
     try { localStorage.setItem(CFG, JSON.stringify(cfg)); } catch (e) {}
@@ -70,6 +72,57 @@
     return h;
   }
 
+  /* ---------- voice ---------- */
+  let voices = [];
+  function loadVoices() { try { voices = speechSynthesis.getVoices() || []; } catch (e) { voices = []; } }
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function pickVoice() {
+    const pref = ['hi-IN', 'en-IN', 'en-GB', 'en-US', 'en-AU'];
+    const female = /(female|zira|samantha|heera|kalpana|swara|neerja|priya|aditi|veena|google हिन्दी|google uk english female|google us english|hindi)/i;
+    let best = null, bestScore = -1;
+    for (const v of voices) {
+      let s = 0;
+      const idx = pref.indexOf(v.lang);
+      if (idx >= 0) s += (pref.length - idx) * 10;
+      if (/^hi/i.test(v.lang)) s += 9;
+      if (female.test(v.name)) s += 25;
+      if (v.localService) s += 2;
+      if (s > bestScore) { bestScore = s; best = v; }
+    }
+    return best;
+  }
+
+  function stopSpeak() {
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (speakingBtn) { speakingBtn.classList.remove('speaking'); speakingBtn = null; }
+  }
+
+  function speak(text, btn) {
+    if (!('speechSynthesis' in window)) { toast('Yahan voice support nahi'); return; }
+    stopSpeak();
+    const clean = String(text || '')
+      .replace(/```[\s\S]*?```/g, ' code block ')
+      .replace(/https?:\/\/\S+/g, '')
+      .replace(/[`*_#>|]/g, '');
+    if (!clean.trim()) return;
+    const u = new SpeechSynthesisUtterance(clean);
+    const v = pickVoice();
+    if (v) { u.voice = v; u.lang = v.lang; } else { u.lang = 'hi-IN'; }
+    u.rate = 1.02;
+    u.pitch = 1.15;
+    if (btn) {
+      speakingBtn = btn;
+      btn.classList.add('speaking');
+      u.onend = () => { btn.classList.remove('speaking'); if (speakingBtn === btn) speakingBtn = null; };
+      u.onerror = () => { btn.classList.remove('speaking'); if (speakingBtn === btn) speakingBtn = null; };
+    }
+    speechSynthesis.speak(u);
+  }
+
   /* ---------- rendering ---------- */
   function renderSessions() {
     sessionsEl.innerHTML = '';
@@ -96,9 +149,9 @@
   function heroNode() {
     const d = document.createElement('div');
     d.className = 'hero';
-    d.innerHTML = '<div class="big">✦</div><h2>Hey, main Zoe hoon</h2><p>Kuch bhi pucho — ya ek starter chuno.</p><div class="chips"></div>';
+    d.innerHTML = '<div class="big">✦</div><h2>Hey, main Zoe hoon</h2><p>Kuch bhi pucho — main Google se dhoond ke bataungi.</p><div class="chips"></div>';
     const chips = d.querySelector('.chips');
-    ['Ek joke sunao', 'JS closures samjhao', 'Chhota bio likho', 'Aaj raat kya banau?'].forEach(t => {
+    ['Aaj ka mausam batao', 'IPL ka latest score', 'Ek joke sunao', 'Chhota bio likho'].forEach(t => {
       const b = document.createElement('button');
       b.textContent = t;
       b.onclick = () => { input.value = t; autoGrow(); send(); };
@@ -127,20 +180,45 @@
       img.alt = 'attachment';
       bub.appendChild(img);
     });
+
     const txt = document.createElement('div');
     txt.className = 'txt';
     txt.innerHTML = md(m.text);
     bub.appendChild(txt);
 
+    if (m.sources && m.sources.length) {
+      const src = document.createElement('div');
+      src.className = 'sources';
+      m.sources.forEach(s => {
+        const a = document.createElement('a');
+        a.href = s.uri;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = s.title || s.uri.replace(/^https?:\/\//, '');
+        src.appendChild(a);
+      });
+      bub.appendChild(src);
+    }
+
     const acts = document.createElement('div');
     acts.className = 'acts';
+
+    if (m.role === 'ai') {
+      const say = document.createElement('button');
+      say.className = 'speak';
+      say.textContent = '🔊 Suno';
+      say.onclick = () => speak(m.text, say);
+      acts.appendChild(say);
+    }
+
     const copy = document.createElement('button');
     copy.textContent = 'Copy';
     copy.onclick = async () => {
       try { await navigator.clipboard.writeText(m.text || ''); toast('Copy ho gaya'); }
-      catch { toast('Copy block ho gaya'); }
+      catch (e) { toast('Copy block ho gaya'); }
     };
     acts.appendChild(copy);
+
     if (m.role === 'ai') {
       const redo = document.createElement('button');
       redo.textContent = 'Redo';
@@ -179,7 +257,7 @@
     col.className = 'col';
     const bub = document.createElement('div');
     bub.className = 'bub typing';
-    bub.innerHTML = 'soch rahi hoon <span class="tdots"><span></span><span></span><span></span></span>';
+    bub.innerHTML = 'dekh rahi hoon <span class="tdots"><span></span><span></span><span></span></span>';
     col.appendChild(bub);
     row.append(mini, col);
     return row;
@@ -230,15 +308,15 @@
     if (before) reply(before.text);
   }
 
-  /* ---------- local fallback replies ---------- */
+  /* ---------- local fallback ---------- */
   const REPLIES = [
-    [/\b(hi|hey|hello|namaste|yo)\b/i, ['Hey. Kya bana rahe ho?', 'Hi — bolo, kya chahiye?']],
+    [/\b(hi|hey|hello|namaste|yo)\b/i, ['Hey. Kya scene hai?', 'Hi — batao kya chahiye.']],
     [/\b(thanks|thank you|shukriya)\b/i, ['Koi baat nahi.', 'Anytime.']],
     [/\b(bye|goodbye|chalo)\b/i, ['Chalo, baad me milte hain.', 'Bye — thread yahin hai.']],
-    [/\bjoke\b/i, ['Ek SQL query bar me gayi, do tables ke paas jaake boli: "May I join you?"', 'Maine apne codebase ko joke sunaya. Hansa nahi — dependencies zyada thi.']],
-    [/\bclosure/i, ['Closure = function + uska yaad rakha scope. Andar wala function bahar ke variables pakad ke rakhta hai, outer call khatam hone ke baad bhi. Isliye `let n = 0; return () => ++n` counter bana deta hai.', 'Closure private state ke liye useful hai, aur `var` ke saath loop me capture karne pe dard deta hai.']],
-    [/\bbio\b/i, ['Template, edit kar lo:\n\n"Builder jo fast, tactile interfaces banata hai. Chhote tools ship karke khush. Abhi local-first apps explore kar raha hoon."']],
-    [/\b(khana|cook|dinner|recipe)\b/i, ['Dus minute ka rasta: garam tel me lehsun aur mirch, usme hari sabzi dal ke wilt kar do, aakhir me nimbu, rice ya pasta pe. Sasta, fast, bigadna mushkil.']],
+    [/\b(joke|hasao|funny)\b/i, ['Ek SQL query bar me gayi, do tables ke paas jaake boli: "May I join you?"', 'Maine apne codebase ko joke sunaya. Hansa nahi — dependencies zyada thi.']],
+    [/\b(closure)\b/i, ['Closure = function + uska yaad rakha scope. Andar wala function bahar ke variables pakad ke rakhta hai, outer call khatam hone ke baad bhi. Isliye `let n = 0; return () => ++n` counter bana deta hai.']],
+    [/\b(bio|about me|profile)\b/i, ['Template, edit kar lo:\n\n"Builder jo fast, tactile interfaces banata hai. Chhote tools ship karke khush. Abhi local-first apps explore kar raha hoon."']],
+    [/\b(khana|cook|dinner|recipe)\b/i, ['Dus minute ka rasta: garam tel me lehsun aur mirch, usme hari sabzi dal ke wilt kar do, aakhir me nimbu, rice ya pasta pe.']],
     [/\btime\b/i, [() => 'Abhi ' + new Date().toLocaleTimeString() + ' baj rahe hain.']]
   ];
 
@@ -251,47 +329,80 @@
       }
     }
     if (!t) return 'Image mil gayi — batao isme kya karna hai.';
-    if (t.endsWith('?')) return 'Achha sawaal. Short answer: depend karta hai. Context do, phir specific ho jaungi.';
-    return 'Note kar liya — "' + t.slice(0, 70) + (t.length > 70 ? '…' : '') + '". Deep jaaun ya short rakhu?';
+    return 'Yeh offline stub hai, isliye pakka jawab nahi de sakti. Settings me Gemini key daal do — phir main Google se dhoond ke bataungi.';
   }
 
   /* ---------- API ---------- */
-  async function apiReply(history) {
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
-      encodeURIComponent(cfg.model) + ':generateContent?key=' + encodeURIComponent(cfg.key);
-    const body = {
-      systemInstruction: { parts: [{ text: cfg.persona }] },
-      contents: history.slice(-20).map(m => ({
-        role: m.role === 'me' ? 'user' : 'model',
-        parts: [{ text: m.text || '' }]
-      })),
-      generationConfig: { temperature: Number(cfg.temp) || 0.9, maxOutputTokens: 1024 }
-    };
-    const res = await fetch(url, {
+  function toContent(m) {
+    const parts = [];
+    (m.images || []).forEach(d => {
+      const i = d.indexOf(',');
+      if (i < 0) return;
+      const meta = d.slice(0, i);
+      const data = d.slice(i + 1);
+      const mime = (meta.match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+      parts.push({ inlineData: { mimeType: mime, data } });
+    });
+    if (m.text) parts.push({ text: m.text });
+    return { role: m.role === 'me' ? 'user' : 'model', parts };
+  }
+
+  async function post(url, body) {
+    return fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
+  }
+
+  async function apiReply(history) {
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+      encodeURIComponent(cfg.model) + ':generateContent?key=' + encodeURIComponent(cfg.key);
+
+    const base = {
+      systemInstruction: { parts: [{ text: cfg.persona }] },
+      contents: history.map(toContent),
+      generationConfig: { temperature: Number(cfg.temp) || 0.9, maxOutputTokens: 1024 }
+    };
+    const grounded = { ...base, tools: [{ google_search: {} }] };
+
+    let res = await post(url, grounded);
+    if (res.status === 400 || res.status === 404) res = await post(url, base);
+
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
-      throw new Error('HTTP ' + res.status + (detail ? ' — ' + detail.slice(0, 120) : ''));
+      let msg = 'HTTP ' + res.status;
+      try {
+        const j = JSON.parse(detail);
+        if (j.error && j.error.message) msg = j.error.message;
+      } catch (e) {
+        if (detail) msg = detail.slice(0, 160);
+      }
+      throw new Error(msg);
     }
+
     const data = await res.json();
-    const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-    const out = parts.map(p => p.text).filter(Boolean).join('\n').trim();
-    if (!out) throw new Error('Khaali jawab');
-    return out;
+    const cand = (data.candidates && data.candidates[0]) || null;
+    const parts = (cand && cand.content && cand.content.parts) || [];
+    const text = parts.map(p => p.text).filter(Boolean).join('\n').trim();
+
+    let sources = [];
+    const gm = cand && cand.groundingMetadata;
+    if (gm && gm.groundingChunks) {
+      sources = gm.groundingChunks
+        .map(c => (c.web && c.web.uri) ? { uri: c.web.uri, title: c.web.title } : null)
+        .filter(Boolean)
+        .slice(0, 4);
+    }
+
+    if (!text) {
+      const reason = cand && cand.finishReason;
+      throw new Error(reason === 'SAFETY' ? 'Safety pe ruk gaya' : 'Khaali jawab aaya');
+    }
+    return { text, sources };
   }
 
   /* ---------- reply ---------- */
-  function speak(text) {
-    if (!ttsOn || !('speechSynthesis' in window)) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(String(text).replace(/[`*_#>]/g, ''));
-    u.rate = 1.02;
-    speechSynthesis.speak(u);
-  }
-
   function idle() {
     busy = false;
     avatar.classList.remove('pulse');
@@ -306,7 +417,7 @@
     sendBtn.disabled = true;
     avatar.classList.add('pulse');
     statusEl.classList.add('busy');
-    statusEl.innerHTML = '<i></i>likh rahi hai…';
+    statusEl.innerHTML = '<i></i>dekh rahi hoon…';
     log.appendChild(typingNode());
     log.scrollTop = log.scrollHeight;
 
@@ -314,18 +425,19 @@
     const useApi = cfg.model !== 'local' && cfg.key;
 
     const run = useApi
-      ? apiReply(history).catch(err => 'API error: ' + err.message + '\n\n_(Settings me key aur model check karo, ya model ko "local stub" rakho.)_')
-      : new Promise(r => setTimeout(() => r(localReply(sourceText)), 550 + Math.random() * 850));
+      ? apiReply(history).catch(err => ({ text: 'Ruk gayi: ' + err.message, sources: [] }))
+      : new Promise(r => setTimeout(() => r({ text: localReply(sourceText), sources: [] }), 500));
 
-    run.then(text => {
+    run.then(out => {
       const node = $('typing');
       if (node) node.remove();
       if (!current) { idle(); return; }
-      current.messages.push({ id: uid(), role: 'ai', text, ts: now() });
+      current.messages.push({ id: uid(), role: 'ai', text: out.text, sources: out.sources, ts: now() });
       saveSessions();
       renderLog();
-      speak(text);
       idle();
+      if (ttsOn && out.sources) speak(out.text, null);
+      else if (ttsOn) speak(out.text, null);
     });
   }
 
@@ -335,6 +447,7 @@
     const text = input.value.trim();
     if (!text && !pending.length) return;
     if (!current) newSession();
+    stopSpeak();
 
     current.messages.push({ id: uid(), role: 'me', text, ts: now(), images: pending.slice() });
     if (!current.title) current.title = (text || 'Image').slice(0, 42);
@@ -413,8 +526,9 @@
     const btn = $('micBtn');
     if (!SR) { toast('Yahan dictation support nahi'); return; }
     if (recognizer) { recognizer.stop(); return; }
+    stopSpeak();
     recognizer = new SR();
-    recognizer.lang = navigator.language || 'en-US';
+    recognizer.lang = 'hi-IN';
     recognizer.interimResults = true;
     recognizer.onresult = e => {
       let out = '';
@@ -428,14 +542,17 @@
     recognizer.start();
   };
 
-  /* ---------- tts ---------- */
-  function paintTts() { $('ttsBtn').classList.toggle('on', ttsOn); }
+  /* ---------- tts toggle ---------- */
+  function paintTts() {
+    $('ttsBtn').classList.toggle('on', ttsOn);
+    $('ttsBtn').textContent = ttsOn ? '🔊' : '🔇';
+  }
   $('ttsBtn').onclick = () => {
     ttsOn = !ttsOn;
     localStorage.setItem(TTSKEY, ttsOn ? '1' : '0');
     paintTts();
-    toast(ttsOn ? 'Jawab bol ke sunaye jayenge' : 'Read-aloud band');
-    if (!ttsOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+    toast(ttsOn ? 'Jawab khud bol ke sunaye jayenge' : 'Auto-speak band');
+    if (!ttsOn) stopSpeak();
   };
 
   /* ---------- theme ---------- */
@@ -478,12 +595,23 @@
     saveCfg();
     closeSettings();
     toast('Save ho gaya');
+    checkKey();
   };
   $('resetSet').onclick = () => {
     cfg = { ...DEFAULTS, theme: cfg.theme };
     saveCfg();
     openSettings();
     toast('Reset ho gaya');
+  };
+
+  /* ---------- notice ---------- */
+  function checkKey() {
+    const hide = !!cfg.key || cfg.model === 'local' || localStorage.getItem(NKEY) === '1';
+    notice.hidden = hide;
+  }
+  $('noticeClose').onclick = () => {
+    localStorage.setItem(NKEY, '1');
+    notice.hidden = true;
   };
 
   /* ---------- drawer / esc ---------- */
@@ -493,6 +621,7 @@
       closeSettings();
       sidebar.classList.remove('open');
       if (recognizer) recognizer.stop();
+      stopSpeak();
     }
   });
 
@@ -554,6 +683,7 @@
   loadAll();
   setTheme(cfg.theme);
   paintTts();
+  checkKey();
   seedStars();
   drawStars();
   renderSessions();
