@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>body{background:#07030a;color:#ffe9f2}</style>
-<link rel="stylesheet" href="style.css?v=2">
-<script src="app.js?v=2" defer></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script src="app.js?v=3" defer></script>
 </head>
 <body>
 <div id="aurora"><i></i><i></i><i></i></div>
@@ -44,10 +44,16 @@
         </div>
         <div class="tools">
           <button id="themeBtn" title="Shuffle theme">✦</button>
-          <button id="ttsBtn" title="Read replies aloud">🔊</button>
+          <button id="ttsBtn" title="Auto-speak on/off">🔊</button>
           <button id="settingsBtn" title="Settings">⚙</button>
         </div>
       </header>
+
+      <div id="notice" hidden>
+        <span><b>Asli jawab ke liye key chahiye.</b> Google search + bolne wala jawab tabhi chalega.</span>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Key lo</a>
+        <button id="noticeClose">✕</button>
+      </div>
 
       <section id="settings">
         <div class="setgrid">
@@ -57,8 +63,8 @@
             <label for="model">Model</label>
             <select id="model">
               <option value="gemini-2.5-flash">gemini-2.5-flash (fast)</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (sasta)</option>
               <option value="gemini-2.5-pro">gemini-2.5-pro</option>
-              <option value="gemini-2.0-flash">gemini-2.0-flash</option>
               <option value="local">local stub (offline)</option>
             </select>
             <label for="temp">Temperature</label>
@@ -67,7 +73,7 @@
           </div>
           <div class="setrow"><label for="keyField">API key</label></div>
           <div class="setrow">
-            <input id="keyField" class="keyfield" placeholder="Gemini API key (optional)"
+            <input id="keyField" class="keyfield" placeholder="Gemini API key (aistudio.google.com/apikey)"
               autocomplete="off" spellcheck="false">
           </div>
           <div class="setrow">
@@ -94,7 +100,7 @@
         <div class="composer">
           <button class="cbtn" id="attachBtn" title="Attach image">📎</button>
           <textarea id="input" rows="1" placeholder="Zoe se kuch bhi pucho…"></textarea>
-          <button class="cbtn" id="micBtn" title="Dictate">🎙</button>
+          <button class="cbtn" id="micBtn" title="Bol ke pucho">🎙</button>
           <button class="cbtn send" id="sendBtn" title="Send" disabled>➤</button>
         </div>
         <div class="fineprint">
