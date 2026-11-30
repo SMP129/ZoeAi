@@ -1,18 +1,13 @@
 # ZoeAi
 
-Local-first chat UI. No build step.
+Single-file chat UI. No build step.
 
 ## Files
-- `index.html` — structure
-- `style.css` — all styling
-- `app.js` — all logic
-- `.nojekyll` — tells GitHub Pages to skip Jekyll
+- `index.html` — sab kuch: markup, CSS, JS, persona, voice
+- `.nojekyll` — Jekyll band rakhta hai
 
 ## Deploy
-GitHub Pages, branch `main`, root folder. Live at `/ZoeAi/`.
+GitHub Pages, branch `main`, root folder.
 
 ## Cache
-Every CSS or JS change: bump `?v=` in `index.html` (both the `style.css` and `app.js` links) to the next number, then commit. Pages caches hard for ~10 minutes.
-
-## API
-Settings ⚙ → paste a Gemini key → Save. Without a key the app runs on the local stub.
+Har change ke baad URL me `?v=` badha ke test karo (`?v=11`, `?v=12`…). Pages 10 minute tak purana version pakde rehta hai.
