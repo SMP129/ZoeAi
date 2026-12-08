@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GA Client - Custom Minecraft Client & Launcher</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js for 3D In-Game Voxel Simulation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Inter', sans-serif;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 15% 20%, #eab308 0%, #523b04 30%, #120f06 68%, #050507 100%);
+      color: #ffffff;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Yellow, Gold & Deep Obsidian Black Wallpaper Glow */
+    .bg-wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 80% 15%, rgba(250, 204, 21, 0.34) 0%, transparent 45%),
+        radial-gradient(circle at 20% 85%, rgba(234, 179, 8, 0.28) 0%, transparent 50%),
+        linear-gradient(135deg, #050507 0%, #141108 48%, #292007 80%, #070709 100%);
+    }
+
+    #particle-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(10, 10, 12, 0.7);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #facc15, #ca8a04);
+      border-radius: 999px;
+    }
+
+    /* Glassmorphic Yellow & Black Launcher Window */
+    .launcher-window {
+      background: linear-gradient(145deg, rgba(14, 14, 18, 0.93) 0%, rgba(8, 8, 11, 0.96) 55%, rgba(24, 20, 10, 0.94) 100%);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(250, 204, 21, 0.32);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.92), 0 0 55px rgba(250, 204, 21, 0.18);
+    }
+
+    /* Sidebar Styling */
+    .launcher-sidebar {
+      background: linear-gradient(180deg, rgba(9, 9, 12, 0.98) 0%, rgba(18, 16, 10, 0.98) 100%);
+      border-right: 1px solid rgba(250, 204, 21, 0.22);
+    }
+
+    /* Vibrant Yellow Primary Buttons with High-Contrast Obsidian Text */
+    .btn-red {
+      background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+      color: #09090b !important;
+      box-shadow: 0 4px 16px rgba(234, 179, 8, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: all 0.16s ease;
+    }
+    .btn-red:hover {
+      background: linear-gradient(180deg, #fde047 0%, #facc15 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(250, 204, 21, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+    .btn-red:active {
+      transform: translateY(1px);
+    }
+
+    /* Active Sidebar Tab */
+    .nav-item.active {
+      background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+      color: #09090b !important;
+      box-shadow: 0 4px 16px rgba(250, 204, 21, 0.48);
+    }
+    .nav-item:not(.active):hover {
+      background: rgba(250, 204, 21, 0.14);
+      color: #fde047;
+    }
+
+    /* Dark Obsidian & Gold Cards */
+    .zoe-card {
+      background: linear-gradient(160deg, rgba(20, 19, 15, 0.88) 0%, rgba(10, 10, 13, 0.94) 100%);
+      border: 1px solid rgba(250, 204, 21, 0.22);
+      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .zoe-card:hover {
+      border-color: rgba(250, 204, 21, 0.52);
+      box-shadow: 0 8px 25px rgba(250, 204, 21, 0.12);
+    }
+
+    /* Pixelated Rendering for Steve Head & Capes */
+    .pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Subtle Pulse for Live Status */
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(1.15); }
+    }
+    .status-dot {
+      animation: pulseGlow 2s infinite;
+    }
+
+    /* Floating Pet Animation */
+    @keyframes floatPet {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .pet-float-1 { animation: floatPet 2.6s ease-in-out infinite; }
+    .pet-float-2 { animation: floatPet 3.1s ease-in-out infinite 0.4s; }
+    .pet-float-3 { animation: floatPet 2.8s ease-in-out infinite 0.8s; }
+
+    /* 3D Cape Flutter Animation */
+    @keyframes capeWave {
+      0%, 100% { transform: rotateX(12deg) rotateY(-18deg) skewY(1deg); }
+      50% { transform: rotateX(18deg) rotateY(-12deg) skewY(-2deg); }
+    }
+    .cape-3d-flutter {
+      transform-style: preserve-3d;
+      animation: capeWave 3.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-2 sm:p-4 md:p-6">
+  <!-- Ambient Background & Floating Particle Canvas -->
+  <div class="bg-wallpaper"></div>
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- Toast Notification Box -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- MAIN ZOELAUNCHER WINDOW -->
+  <div class="launcher-window w-full max-w-[1180px] min-h-[680px] rounded-2xl flex flex-col md:flex-row overflow-hidden relative">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="launcher-sidebar w-full md:w-[82px] flex md:flex-col items-center justify-between px-3 py-2.5 md:py-4 shrink-0 z-20">
+      <!-- Top Cybernetic GA Client Emblem Logo -->
+      <div class="flex items-center gap-2 md:flex-col">
+        <button onclick="switchTab('play')" title="GA Client Home" class="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-300 via-amber-500 to-black p-[1.5px] shadow-lg shadow-yellow-500/35 hover:scale-105 transition-transform">
+          <div class="w-full h-full bg-[#09090b] rounded-[10px] flex items-center justify-center relative overflow-hidden">
+            <svg class="w-9 h-9" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="gaCyberGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#fef08a"/>
+                  <stop offset="50%" stop-color="#facc15"/>
+                  <stop offset="100%" stop-color="#d97706"/>
+                </linearGradient>
+              </defs>
+              <!-- Outer Hex/Cyber Frame Accents -->
+              <path d="M6 16L18 8H24L12 18L6 16Z" fill="url(#gaCyberGrad)" opacity="0.85"/>
+              <path d="M58 48L46 56H40L52 46L58 48Z" fill="url(#gaCyberGrad)" opacity="0.85"/>
+              <!-- Bold Stylized 'G' -->
+              <path d="M30 18H16C12.7 18 10 20.7 10 24V40C10 43.3 12.7 46 16 46H29V31H21V36H24V41H16V23H30V18Z" fill="url(#gaCyberGrad)"/>
+              <!-- Bold Stylized 'A' -->
+              <path d="M42 18L32 46H38L40 40H48L50 46H56L46 18H42ZM41.5 35L44 26.5L46.5 35H41.5Z" fill="url(#gaCyberGrad)"/>
+            </svg>
+          </div>
+        </button>
+      </div>
+
+      <!-- Center Navigation Icons -->
+      <nav class="flex md:flex-col items-center gap-1.5 sm:gap-2.5 my-0 md:my-auto">
+        <button id="nav-play" onclick="switchTab('play')" class="nav-item active w-14 h-14 rounded-xl flex flex-col items-center justify-center gap-1 text-gray-300 transition-all">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9"/>
+            <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/>
+          </svg>
+          <span class="text-[10px] font-extrabold tracking-wider uppercase">Play</span>
+        </button>
+
+        <button id="nav-mods" onclick="switchTab('mods')" class="nav-item w-14 h-14 rounded-xl flex flex-col items-center justify-center gap-1 text-gray-400 transition-all">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <path d="M17.5 14v7M14 17.5h7" stroke-linecap="round"/>
+          </svg>
+          <span class="text-[10px] font-bold tracking-wider uppercase">Mods</span>
+        </button>
+
+        <button id="nav-cosmetics" onclick="switchTab('cosmetics')" class="nav-item w-14 h-14 rounded-xl flex flex-col items-center justify-center gap-1 text-gray-400 transition-all relative">
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-yellow-400 status-dot"></span>
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.47a1 1 0 00.99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.47a2 2 0 00-1.34-2.23z"/>
+          </svg>
+          <span class="text-[10px] font-bold tracking-wider uppercase">Capes</span>
+        </button>
+
+        <button id="nav-servers" onclick="switchTab('servers')" class="nav-item w-14 h-14 rounded-xl flex flex-col items-center justify-center gap-1 text-gray-400 transition-all">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="6" rx="1.5"/>
+            <rect x="2" y="13" width="20" height="6" rx="1.5"/>
+            <circle cx="6" cy="6" r="1" fill="currentColor"/>
+            <circle cx="6" cy="16" r="1" fill="currentColor"/>
+          </svg>
+          <span class="text-[10px] font-bold tracking-wider uppercase">Servers</span>
+        </button>
+      </nav>
+
+      <!-- Bottom Account & Settings Icons -->
+      <div class="flex md:flex-col items-center gap-2">
+        <button onclick="openAccountModal()" title="Manage Account (Steve)" class="w-11 h-11 rounded-xl flex items-center justify-center text-gray-400 hover:text-yellow-300 hover:bg-yellow-400/15 transition-all">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </button>
+        <button id="nav-settings" onclick="switchTab('settings')" title="Settings & Crack Mode" class="nav-item w-11 h-11 rounded-xl flex items-center justify-center text-gray-400 transition-all">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN CONTAINER -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOP HEADER BAR -->
+      <header class="h-16 px-5 border-b border-yellow-400/20 flex items-center justify-between gap-3 bg-black/40">
+        <!-- Launcher Name: GA Client -->
+        <div class="flex items-center gap-3">
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight bg-gradient-to-r from-white via-yellow-200 to-amber-400 bg-clip-text text-transparent">
+            GA Client
+          </h1>
+          <span id="crack-header-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-yellow-400/15 text-yellow-300 border border-yellow-400/35">
+            <span class="w-1.5 h-1.5 rounded-full bg-yellow-400 status-dot"></span>
+            CRACKED ENABLED
+          </span>
+          <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            61,899 Online
+          </span>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <!-- Sound Toggle & Social Circles -->
+          <div class="hidden lg:flex items-center gap-2">
+            <button id="sound-toggle-btn" onclick="toggleUISound()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-yellow-400/25 flex items-center justify-center text-yellow-300 transition-colors" title="Toggle UI Click Sounds">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+            <button onclick="playClick(); showToast('Joined GA Client Discord!')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-yellow-400/25 flex items-center justify-center text-gray-200 transition-colors" title="Discord">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg>
+            </button>
+            <button onclick="switchTab('cosmetics')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-yellow-400/25 flex items-center justify-center text-gray-200 transition-colors" title="Free Capes & Store">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+            </button>
+          </div>
+
+          <!-- Steve Head + "Add Account" Pill -->
+          <button onclick="openAccountModal()" class="flex items-center gap-2.5 bg-white/10 hover:bg-yellow-400/15 border border-yellow-400/25 px-3 py-1.5 rounded-xl transition-all group">
+            <svg class="w-7 h-7 rounded-md shadow-sm pixelated shrink-0" viewBox="0 0 8 8" shape-rendering="crispEdges">
+              <rect x="0" y="0" width="8" height="2" fill="#2b1e16"/>
+              <rect x="0" y="2" width="1" height="1" fill="#2b1e16"/>
+              <rect x="7" y="2" width="1" height="1" fill="#2b1e16"/>
+              <rect x="1" y="2" width="6" height="6" fill="#b88463"/>
+              <rect x="0" y="3" width="1" height="5" fill="#b88463"/>
+              <rect x="7" y="3" width="1" height="5" fill="#b88463"/>
+              <rect x="1" y="4" width="1" height="1" fill="#ffffff"/>
+              <rect x="2" y="4" width="1" height="1" fill="#493c8a"/>
+              <rect x="5" y="4" width="1" height="1" fill="#493c8a"/>
+              <rect x="6" y="4" width="1" height="1" fill="#ffffff"/>
+              <rect x="3" y="5" width="2" height="1" fill="#9a6448"/>
+              <rect x="2" y="6" width="1" height="2" fill="#4c2c1b"/>
+              <rect x="5" y="6" width="1" height="2" fill="#4c2c1b"/>
+              <rect x="3" y="7" width="2" height="1" fill="#4c2c1b"/>
+            </svg>
+            <div class="text-left">
+              <div id="header-account-name" class="text-xs sm:text-sm font-bold text-white leading-none group-hover:text-yellow-200">Add Account</div>
+              <div id="header-account-sub" class="text-[10px] text-yellow-300/80 font-medium mt-0.5">Steve • Offline/Crack</div>
+            </div>
+          </button>
+
+          <!-- Minimize / Close Window Decorative Buttons -->
+          <div class="hidden sm:flex items-center gap-1.5 ml-1">
+            <button onclick="playClick(); showToast('GA Client minimized to tray')" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-gray-300 text-xs font-bold">—</button>
+            <button onclick="playClick(); showToast('Click Launch Fabric to test GA Client!')" class="w-7 h-7 rounded-full bg-white/10 hover:bg-yellow-500 flex items-center justify-center text-gray-300 hover:text-black text-xs font-bold">✕</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTENT BODY -->
+      <main class="flex-1 p-4 sm:p-6 overflow-y-auto">
+
+        <!-- ==================== TAB 1: PLAY (HOME) ==================== -->
+        <section id="tab-play" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left Column (Version Selector, Launch Fabric, Partner Servers) -->
+          <div class="lg:col-span-7 flex flex-col gap-4">
+
+            <!-- Version & Launch Box -->
+            <div class="zoe-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+              <!-- Version Dropdown Trigger -->
+              <div class="relative">
+                <button id="version-btn" onclick="toggleVersionDropdown()" class="w-full h-11 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-yellow-400/25 flex items-center justify-between text-base font-extrabold tracking-wide text-white transition-all">
+                  <span id="selected-loader-badge" class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-300 border border-yellow-400/35">Fabric</span>
+                  <span id="selected-version-text">1.19.2</span>
+                  <svg class="w-4 h-4 text-yellow-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+
+                <!-- Version Dropdown Menu -->
+                <div id="version-dropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-[#12110b] border border-yellow-400/35 rounded-xl shadow-2xl overflow-hidden z-30">
+                  <div class="p-2 border-b border-white/10 text-[11px] font-bold uppercase tracking-wider text-yellow-300/80 flex justify-between">
+                    <span>Select Minecraft Version</span>
+                    <span class="text-amber-400">GA Client Mod Auto-Injected</span>
+                  </div>
+                  <div class="max-h-52 overflow-y-auto divide-y divide-white/5">
+                    <button onclick="selectVersion('1.21.4', 'Fabric')" class="w-full px-4 py-2.5 text-left hover:bg-yellow-400/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.21.4 <span class="text-xs text-gray-400 ml-1">(Latest)</span></span>
+                      <span class="text-xs text-yellow-400 font-bold">Fabric + GAMod</span>
+                    </button>
+                    <button onclick="selectVersion('1.21.1', 'Fabric')" class="w-full px-4 py-2.5 text-left hover:bg-yellow-400/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.21.1 <span class="text-xs text-gray-400 ml-1">(Crystal PvP)</span></span>
+                      <span class="text-xs text-yellow-400 font-bold">Fabric + GAMod</span>
+                    </button>
+                    <button onclick="selectVersion('1.20.4', 'Fabric')" class="w-full px-4 py-2.5 text-left hover:bg-yellow-400/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.20.4 <span class="text-xs text-gray-400 ml-1">(Popular)</span></span>
+                      <span class="text-xs text-yellow-400 font-bold">Fabric + GAMod</span>
+                    </button>
+                    <button onclick="selectVersion('1.20.1', 'Fabric')" class="w-full px-4 py-2.5 text-left hover:bg-yellow-400/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.20.1 <span class="text-xs text-gray-400 ml-1">(Modded)</span></span>
+                      <span class="text-xs text-yellow-400 font-bold">Fabric + GAMod</span>
+                    </button>
+                    <button onclick="selectVersion('1.19.2', 'Fabric')" class="w-full px-4 py-2.5 text-left bg-yellow-400/10 hover:bg-yellow-400/20 flex items-center justify-between text-sm font-bold text-white">
+                      <span>1.19.2 <span class="text-xs text-yellow-300 ml-1">(Recommended)</span></span>
+                      <span class="text-xs text-amber-400 font-extrabold">Fabric + GAMod ✓</span>
+                    </button>
+                    <button onclick="selectVersion('1.18.2', 'Fabric')" class="w-full px-4 py-2.5 text-left hover:bg-yellow-400/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.18.2</span>
+                      <span class="text-xs text-yellow-400 font-bold">Fabric + GAMod</span>
+                    </button>
+                    <button onclick="selectVersion('1.16.5', 'Fabric')" class="w-full px-4 py-2.5 text-left hover:bg-yellow-400/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.16.5 <span class="text-xs text-gray-400 ml-1">(Speedrun / SMP)</span></span>
+                      <span class="text-xs text-yellow-400 font-bold">Fabric + GAMod</span>
+                    </button>
+                    <button onclick="selectVersion('1.8.9', 'Forge')" class="w-full px-4 py-2.5 text-left hover:bg-yellow-400/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.8.9 <span class="text-xs text-gray-400 ml-1">(Bedwars / PvP)</span></span>
+                      <span class="text-xs text-yellow-400 font-bold">Forge + GAMod</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Launch Fabric Row (Yellow Button) + Realistic Progress Bar -->
+              <div class="flex items-stretch gap-2.5">
+                <button onclick="switchTab('mods')" title="Modrinth Mods & Resource Packs" class="w-13 px-3.5 rounded-xl bg-[#242010] hover:bg-[#332d14] border border-yellow-400/25 flex items-center justify-center shrink-0 transition-colors">
+                  <svg class="w-6 h-6 text-yellow-300" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 3H7a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2zm-1 14H8v-2h10v2zm0-4H8v-2h10v2zm0-4H8V7h10v2z"/>
+                  </svg>
+                </button>
+                <button id="main-launch-btn" onclick="launchMinecraft()" class="btn-red flex-1 h-12 rounded-xl font-black text-base sm:text-lg tracking-wide flex items-center justify-center gap-2.5 relative overflow-hidden">
+                  <span id="launch-btn-text">Launch Fabric</span>
+                  <span class="text-[11px] font-black bg-black/85 text-yellow-300 px-2 py-0.5 rounded-md uppercase tracking-wider">+ GAMod</span>
+                </button>
+              </div>
+
+              <!-- Launch Progress Bar (Visible during injection) -->
+              <div id="launch-progress-wrap" class="hidden flex-col gap-1">
+                <div class="flex justify-between text-[11px] font-bold text-yellow-300">
+                  <span id="launch-step-text">Injecting GA Client HUD & Custom Sky...</span>
+                  <span id="launch-percent-text">0%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-black/60 overflow-hidden border border-yellow-400/25">
+                  <div id="launch-progress-bar" class="h-full bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-500 w-0 transition-all duration-150"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Performance Recommendation Text -->
+            <p class="text-center text-xs sm:text-[13px] text-gray-200/90 leading-relaxed px-2">
+              We recommend using <span class="font-bold text-yellow-300">Sodium, Lithium, Starlight and EntityCulling</span> for the best performance and compatibility. All Modrinth mods & resource packs available in
+              <button onclick="switchTab('mods')" class="underline text-yellow-300 hover:text-white font-semibold">"Browse Mods"</button>.
+            </p>
+
+            <!-- Partner Servers Card -->
+            <div class="zoe-card rounded-2xl p-4 sm:p-5 flex-1">
+              <div class="flex items-center justify-between mb-3.5">
+                <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Partner Servers</h2>
+                <button onclick="switchTab('servers')" class="text-xs font-bold text-yellow-300 hover:text-yellow-200 underline">
+                  View 100+ Servers →
+                </button>
+              </div>
+
+              <div class="space-y-3">
+                <!-- Server 1: Sharpness -->
+                <div class="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-900 to-cyan-950 border border-cyan-400/35 flex items-center justify-center shrink-0 shadow-md overflow-hidden">
+                      <img src="https://api.mcsrvstat.us/icon/sharpness.gg" alt="Sharpness Logo" onerror="this.onerror=null;this.src=getServerFallbackSvg('Sharpness', '#06b6d4');" class="w-full h-full object-cover pixelated" />
+                    </div>
+                    <div class="truncate">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-white truncate">Sharpness</span>
+                        <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-1.5 rounded">18ms</span>
+                      </div>
+                      <div class="text-xs text-gray-400 font-mono">sharpness.gg • 1,420/2,500</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="copyServerIP('sharpness.gg')" title="Copy IP" class="p-2 rounded-lg bg-white/10 hover:bg-yellow-400/20 text-gray-300 hover:text-yellow-200 text-xs font-bold">IP</button>
+                    <button onclick="connectToServer('Sharpness', 'sharpness.gg')" class="btn-red px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-extrabold">Connect</button>
+                  </div>
+                </div>
+
+                <!-- Server 2: PvPLegacy -->
+                <div class="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-zinc-900 via-slate-800 to-zinc-950 border border-amber-400/40 flex items-center justify-center shrink-0 shadow-md overflow-hidden">
+                      <img src="https://api.mcsrvstat.us/icon/play.pvplegacy.net" alt="PvPLegacy Logo" onerror="this.onerror=null;this.src=getServerFallbackSvg('PvPLegacy', '#fbbf24');" class="w-full h-full object-cover pixelated" />
+                    </div>
+                    <div class="truncate">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-white truncate">PvPLegacy</span>
+                        <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-1.5 rounded">24ms</span>
+                      </div>
+                      <div class="text-xs text-gray-400 font-mono">play.pvplegacy.net • 842/1,500</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="copyServerIP('play.pvplegacy.net')" title="Copy IP" class="p-2 rounded-lg bg-white/10 hover:bg-yellow-400/20 text-gray-300 hover:text-yellow-200 text-xs font-bold">IP</button>
+                    <button onclick="connectToServer('PvPLegacy', 'play.pvplegacy.net')" class="btn-red px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-extrabold">Connect</button>
+                  </div>
+                </div>
+
+                <!-- Server 3: Hypixel Network -->
+                <div class="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-950 via-yellow-900 to-stone-950 border border-amber-400/45 flex items-center justify-center shrink-0 shadow-md overflow-hidden">
+                      <img src="https://api.mcsrvstat.us/icon/mc.hypixel.net" alt="Hypixel Network Logo" onerror="this.onerror=null;this.src=getServerFallbackSvg('Hypixel', '#f59e0b');" class="w-full h-full object-cover pixelated" />
+                    </div>
+                    <div class="truncate">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-white truncate">Hypixel Network</span>
+                        <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-1.5 rounded">31ms</span>
+                      </div>
+                      <div class="text-xs text-gray-400 font-mono">mc.hypixel.net • 48,910/200,000</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="copyServerIP('mc.hypixel.net')" title="Copy IP" class="p-2 rounded-lg bg-white/10 hover:bg-yellow-400/20 text-gray-300 hover:text-yellow-200 text-xs font-bold">IP</button>
+                    <button onclick="connectToServer('Hypixel Network', 'mc.hypixel.net')" class="btn-red px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-extrabold">Connect</button>
+                  </div>
+                </div>
+
+                <!-- Server 4: Minemen Club -->
+                <div class="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-950 via-red-900 to-neutral-950 border border-rose-500/45 flex items-center justify-center shrink-0 shadow-md overflow-hidden">
+                      <img src="https://api.mcsrvstat.us/icon/minemen.club" alt="Minemen Club Logo" onerror="this.onerror=null;this.src=getServerFallbackSvg('Minemen', '#fb7185');" class="w-full h-full object-cover pixelated" />
+                    </div>
+                    <div class="truncate">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-white truncate">Minemen Club</span>
+                        <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-1.5 rounded">19ms</span>
+                      </div>
+                      <div class="text-xs text-gray-400 font-mono">minemen.club • 2,315/5,000</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="copyServerIP('minemen.club')" title="Copy IP" class="p-2 rounded-lg bg-white/10 hover:bg-yellow-400/20 text-gray-300 hover:text-yellow-200 text-xs font-bold">IP</button>
+                    <button onclick="connectToServer('Minemen Club', 'minemen.club')" class="btn-red px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-extrabold">Connect</button>
+                  </div>
+                </div>
+
+                <!-- Server 5: DonutSMP -->
+                <div class="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-pink-950 via-fuchsia-900 to-zinc-950 border border-pink-400/45 flex items-center justify-center shrink-0 shadow-md overflow-hidden">
+                      <img src="https://api.mcsrvstat.us/icon/donutsmp.net" alt="DonutSMP Logo" onerror="this.onerror=null;this.src=getServerFallbackSvg('DonutSMP', '#f472b6');" class="w-full h-full object-cover pixelated" />
+                    </div>
+                    <div class="truncate">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-white truncate">DonutSMP</span>
+                        <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-1.5 rounded">22ms</span>
+                      </div>
+                      <div class="text-xs text-gray-400 font-mono">donutsmp.net • 6,412/10,000</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="copyServerIP('donutsmp.net')" title="Copy IP" class="p-2 rounded-lg bg-white/10 hover:bg-yellow-400/20 text-gray-300 hover:text-yellow-200 text-xs font-bold">IP</button>
+                    <button onclick="connectToServer('DonutSMP', 'donutsmp.net')" class="btn-red px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-extrabold">Connect</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column (PETS NOW AVAILABLE + FREE CUSTOM CAPES SHOWCASE) -->
+          <div class="lg:col-span-5 flex flex-col gap-4">
+            <!-- PETS NOW AVAILABLE Card -->
+            <div class="zoe-card rounded-2xl overflow-hidden flex flex-col">
+              <div class="relative h-44 bg-gradient-to-br from-[#292008] via-[#11100a] to-[#362906] p-4 flex flex-col items-center justify-center text-center border-b border-yellow-400/20">
+                <span class="absolute top-2.5 right-3 text-[10px] font-semibold text-gray-300/75">gaclient.gg/discord</span>
+                <h3 class="text-xl sm:text-2xl font-black tracking-wide text-white drop-shadow">PETS NOW AVAILABLE!</h3>
+                <p class="text-[11px] text-yellow-200/90 mt-0.5">Available now at <span class="underline">store.gaclient.gg</span>!</p>
+
+                <!-- Voxel Style Animated Pets Illustration -->
+                <div class="flex items-end justify-center gap-5 mt-3">
+                  <div class="flex flex-col items-center pet-float-1">
+                    <div class="w-6 h-1.5 rounded-full border-2 border-yellow-300 mb-1"></div>
+                    <div class="w-11 h-11 bg-white rounded-md shadow-lg relative flex items-center justify-center border border-gray-300">
+                      <div class="w-1.5 h-2.5 bg-black rounded-sm mr-2"></div>
+                      <div class="w-1.5 h-2.5 bg-black rounded-sm"></div>
+                    </div>
+                  </div>
+                  <div class="flex flex-col items-center pet-float-2">
+                    <div class="w-11 h-11 bg-yellow-400 rounded-md shadow-lg relative flex items-center justify-center border border-yellow-200">
+                      <div class="w-1.5 h-2.5 bg-black rounded-sm mr-2"></div>
+                      <div class="w-1.5 h-2.5 bg-black rounded-sm"></div>
+                    </div>
+                  </div>
+                  <div class="flex flex-col items-center pet-float-3">
+                    <div class="w-11 h-11 bg-amber-500 rounded-md shadow-lg relative flex items-center justify-center border border-amber-300">
+                      <div class="w-1.5 h-2 bg-black rounded-sm mr-2"></div>
+                      <div class="w-1.5 h-2 bg-black rounded-sm"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-4 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-sm text-white">Pets Now Available!</span>
+                  <span class="text-xs text-gray-400">07/23/2026</span>
+                </div>
+                <p class="text-xs text-gray-300 leading-relaxed">
+                  Pets Now Available! Companion pets & free client-side capes are live inside GA Client! Equip your custom cape in the Capes tab.
+                </p>
+                <div class="flex justify-end mt-1">
+                  <button onclick="switchTab('cosmetics')" class="btn-red px-4 py-1.5 rounded-lg text-xs font-extrabold">
+                    View Post
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- FREE CUSTOM CAPES CARD -->
+            <div class="zoe-card rounded-2xl overflow-hidden flex-1 flex flex-col justify-between">
+              <div class="p-4 bg-gradient-to-br from-[#261f09] via-[#100f09] to-[#302607] flex flex-col items-center text-center">
+                <span class="text-[10px] font-bold uppercase tracking-widest text-yellow-400">GA Client Exclusive • 100% FREE</span>
+                <h3 class="text-lg font-black text-white mt-0.5">4 CUSTOM CAPES UNLOCKED</h3>
+                <p class="text-[11px] text-gray-300 mt-0.5">Client-side only — other GA Client players won't see your cape!</p>
+
+                <!-- Mini Previews of All 4 Capes -->
+                <div class="mt-3.5 grid grid-cols-4 gap-2.5 w-full max-w-[300px]">
+                  <button onclick="equipCape('Purple Neon Smile Cape', 'purple')" class="group flex flex-col items-center gap-1">
+                    <svg class="w-11 h-16 rounded border border-purple-500/60 shadow-md group-hover:scale-105 transition-transform pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                      <rect width="10" height="16" fill="#050507"/>
+                      <rect x="0" y="5" width="1" height="1" fill="#8b00ff"/>
+                      <rect x="9" y="5" width="1" height="1" fill="#8b00ff"/>
+                      <rect x="1" y="8" width="1" height="5" fill="#8b00ff"/>
+                      <rect x="8" y="8" width="1" height="5" fill="#8b00ff"/>
+                      <rect x="1" y="12" width="8" height="1" fill="#8b00ff"/>
+                    </svg>
+                    <span class="text-[9px] font-bold text-purple-300 truncate w-full">Neon Smile</span>
+                  </button>
+
+                  <button onclick="equipCape('Cyan Frost Lattice Cape', 'cyan')" class="group flex flex-col items-center gap-1">
+                    <svg class="w-11 h-16 rounded border border-cyan-300/60 shadow-md group-hover:scale-105 transition-transform pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                      <rect width="10" height="16" fill="#7c8587"/>
+                      <rect x="4" y="4" width="2" height="1" fill="#bdeeff"/>
+                      <rect x="2" y="5" width="1" height="6" fill="#ffffff"/>
+                      <rect x="7" y="5" width="1" height="6" fill="#ffffff"/>
+                      <rect x="1" y="6" width="8" height="1" fill="#d9f7ff"/>
+                      <rect x="4" y="7" width="2" height="2" fill="#ffffff"/>
+                      <rect x="1" y="9" width="8" height="1" fill="#d9f7ff"/>
+                      <rect x="4" y="11" width="2" height="1" fill="#bdeeff"/>
+                    </svg>
+                    <span class="text-[9px] font-bold text-cyan-200 truncate w-full">Frost Grid</span>
+                  </button>
+
+                  <button onclick="equipCape('Crimson Gold Migration Cape', 'migration')" class="group flex flex-col items-center gap-1">
+                    <svg class="w-11 h-16 rounded border border-amber-400/60 shadow-md group-hover:scale-105 transition-transform pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                      <rect width="10" height="16" fill="#b30000"/>
+                      <rect x="1" y="1" width="1" height="1" fill="#ffcc00"/>
+                      <rect x="8" y="1" width="1" height="1" fill="#ffcc00"/>
+                      <rect x="2" y="2" width="6" height="1" fill="#ffcc00"/>
+                      <rect x="4" y="10" width="2" height="1" fill="#ffcc00"/>
+                      <rect x="2" y="11" width="2" height="1" fill="#ffcc00"/>
+                      <rect x="6" y="11" width="2" height="1" fill="#ffcc00"/>
+                      <rect x="0" y="15" width="10" height="1" fill="#ffcc00"/>
+                    </svg>
+                    <span class="text-[9px] font-bold text-amber-300 truncate w-full">Migration</span>
+                  </button>
+
+                  <button onclick="equipCape('Monochrome Skull Cape', 'skull')" class="group flex flex-col items-center gap-1">
+                    <svg class="w-11 h-16 rounded border border-white/50 shadow-md group-hover:scale-105 transition-transform pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                      <rect width="10" height="16" fill="#ffffff"/>
+                      <rect x="0" y="0" width="10" height="5" fill="#08080a"/>
+                      <rect x="0" y="5" width="1" height="1" fill="#08080a"/>
+                      <rect x="9" y="5" width="1" height="1" fill="#08080a"/>
+                      <rect x="3" y="5" width="4" height="5" fill="#08080a"/>
+                      <rect x="1" y="9" width="8" height="1" fill="#08080a"/>
+                    </svg>
+                    <span class="text-[9px] font-bold text-gray-200 truncate w-full">B&W Crest</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="px-4 py-3 bg-black/50 border-t border-yellow-400/15 flex items-center justify-between">
+                <span id="equipped-cape-status" class="text-xs font-bold text-yellow-300">Equipped: Purple Neon Smile Cape</span>
+                <button onclick="switchTab('cosmetics')" class="btn-red px-3.5 py-1.5 rounded-lg text-xs font-extrabold">
+                  3D Wardrobe
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: LIVE MODRINTH MODS, RESOURCE PACKS & MODPACKS ==================== -->
+        <section id="tab-mods" class="hidden flex-col gap-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-xl font-black text-white">Modrinth Hub</h2>
+                <span class="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">Live API</span>
+                <span id="modrinth-total-badge" class="text-[11px] font-bold text-yellow-300/90">Loading catalog...</span>
+              </div>
+              <p class="text-xs text-yellow-100/75 mt-0.5">Browse all Modrinth Mods, Resource Packs & Modpacks with icons, descriptions & 1-click install.</p>
+            </div>
+
+            <!-- 3 Subtabs: Mods, Resource Packs, Modpacks -->
+            <div class="flex flex-wrap items-center gap-1.5 bg-black/60 p-1 rounded-xl border border-yellow-400/25">
+              <button id="subtab-mods" onclick="switchModSubtab('mod')" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold btn-red">Browse Mods</button>
+              <button id="subtab-resourcepacks" onclick="switchModSubtab('resourcepack')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-gray-300 hover:text-yellow-200">Resource Packs</button>
+              <button id="subtab-modpacks" onclick="switchModSubtab('modpack')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-gray-300 hover:text-yellow-200">Modpacks</button>
+            </div>
+          </div>
+
+          <!-- Search Bar + Version Filter Toggle -->
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <input id="mod-search-input" oninput="handleModrinthSearchInput()" type="text" placeholder="Search all Modrinth mods & resource packs (e.g. Sodium, Bare Bones, Faithful, Iris, Lithium)..." class="w-full h-11 pl-4 pr-10 rounded-xl bg-black/60 border border-yellow-400/30 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-yellow-400" />
+              <svg class="w-4 h-4 text-yellow-300/70 absolute right-3.5 top-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+            <button id="modrinth-ver-filter-btn" onclick="toggleModrinthVersionFilter()" class="h-11 px-4 rounded-xl bg-black/60 hover:bg-yellow-400/15 border border-yellow-400/30 text-xs font-extrabold text-yellow-300 flex items-center justify-center gap-2 shrink-0 transition-colors">
+              <span>Version:</span>
+              <span id="modrinth-ver-filter-label" class="px-2 py-0.5 rounded bg-yellow-400/20 text-white">All Versions</span>
+            </button>
+          </div>
+
+          <!-- Grid of Modrinth Projects (with Icon, Title, Author, Downloads, Description) -->
+          <div id="mods-list-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 max-h-[430px] overflow-y-auto pr-1"></div>
+
+          <!-- Load More Button for Browsing All Modrinth Results -->
+          <div class="flex items-center justify-between pt-1">
+            <span id="modrinth-showing-text" class="text-xs text-gray-400 font-medium">Showing 0 projects</span>
+            <button id="modrinth-load-more-btn" onclick="loadMoreModrinth()" class="btn-red px-5 py-2 rounded-xl text-xs font-black tracking-wide">
+              Load More from Modrinth ↓
+            </button>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: COSMETICS & 3D STEVE WARDROBE ==================== -->
+        <section id="tab-cosmetics" class="hidden flex-col gap-5">
+          <div class="zoe-card rounded-2xl p-5 flex flex-col lg:flex-row items-center justify-between gap-5 border-yellow-400/40">
+            <div class="flex-1">
+              <span class="px-2.5 py-1 rounded-md text-[11px] font-black uppercase bg-yellow-400/20 text-yellow-300 border border-yellow-400/40">Free For All Players</span>
+              <h2 class="text-2xl font-black text-white mt-2">3D Steve & Custom Capes Wardrobe</h2>
+              <p class="text-xs sm:text-sm text-gray-300 mt-1 max-w-xl">
+                Every user gets all 4 custom pixel-art capes completely <span class="text-yellow-300 font-bold">FREE</span>! Preview your equipped cape live on Steve below. Equipped capes stay hidden from other GA Client players.
+              </p>
+
+              <!-- Stealth Privacy Switch -->
+              <div class="mt-4 bg-black/50 p-3.5 rounded-xl border border-yellow-400/25 inline-flex items-center gap-3">
+                <div>
+                  <div class="text-xs font-extrabold text-white">Hide Cape From Other Users</div>
+                  <div class="text-[11px] text-yellow-300">Client-Side Stealth Active</div>
+                </div>
+                <input id="cape-stealth-toggle" type="checkbox" checked onchange="toggleCapeStealth()" class="w-5 h-5 accent-yellow-400 cursor-pointer" />
+              </div>
+            </div>
+
+            <!-- Interactive 3D Steve + Live Fluttering Cape Preview Box -->
+            <div class="w-full sm:w-64 h-52 rounded-2xl bg-gradient-to-b from-yellow-950/40 to-black/85 border border-yellow-400/35 flex flex-col items-center justify-center relative overflow-hidden shrink-0">
+              <span class="absolute top-2.5 left-3 text-[10px] font-black uppercase tracking-wider text-yellow-300">Live Back View</span>
+              <div class="flex flex-col items-center relative mt-2">
+                <!-- Steve Back Head -->
+                <div class="w-10 h-10 bg-[#2b1e16] border border-black/60 rounded-sm shadow-md"></div>
+                <!-- Steve Torso & Arms + Live Cape -->
+                <div class="flex items-start relative">
+                  <div class="w-4 h-12 bg-[#00aaaa] border border-black/40 rounded-l-sm"></div>
+                  <div class="w-10 h-12 bg-[#00aaaa] border-y border-black/40 relative flex justify-center">
+                    <!-- Dynamic Equipped Cape Overlay -->
+                    <div id="wardrobe-live-cape" class="w-11 h-20 -mt-0.5 rounded-b shadow-2xl cape-3d-flutter border border-white/20 overflow-hidden"></div>
+                  </div>
+                  <div class="w-4 h-12 bg-[#00aaaa] border border-black/40 rounded-r-sm"></div>
+                </div>
+                <!-- Steve Legs -->
+                <div class="flex">
+                  <div class="w-5 h-10 bg-[#3c44aa] border border-black/40"></div>
+                  <div class="w-5 h-10 bg-[#3c44aa] border border-black/40"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- All 4 Capes Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Cape 1 -->
+            <div class="zoe-card rounded-2xl p-4 flex flex-col items-center text-center gap-3">
+              <div class="p-3 bg-black/60 rounded-xl border border-purple-500/40 shadow-lg">
+                <svg class="w-24 h-36 rounded pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                  <rect width="10" height="16" fill="#040406"/>
+                  <rect x="0" y="5" width="1" height="1" fill="#8b00ff"/>
+                  <rect x="9" y="5" width="1" height="1" fill="#8b00ff"/>
+                  <rect x="1" y="8" width="1" height="5" fill="#8b00ff"/>
+                  <rect x="8" y="8" width="1" height="5" fill="#8b00ff"/>
+                  <rect x="1" y="12" width="8" height="1" fill="#8b00ff"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-white text-sm">Purple Neon Smile Cape</h3>
+                <span class="text-xs font-bold text-emerald-400">FREE • Unlocked</span>
+              </div>
+              <button onclick="equipCape('Purple Neon Smile Cape', 'purple')" class="btn-red w-full py-2 rounded-xl text-xs font-extrabold">
+                Equip Free Cape
+              </button>
+            </div>
+
+            <!-- Cape 2 -->
+            <div class="zoe-card rounded-2xl p-4 flex flex-col items-center text-center gap-3">
+              <div class="p-3 bg-black/60 rounded-xl border border-cyan-300/40 shadow-lg">
+                <svg class="w-24 h-36 rounded pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                  <rect width="10" height="16" fill="#7c8587"/>
+                  <rect x="0" y="0" width="2" height="1" fill="#ffffff"/>
+                  <rect x="3" y="0" width="4" height="1" fill="#e6faff"/>
+                  <rect x="8" y="0" width="2" height="1" fill="#ffffff"/>
+                  <rect x="0" y="1" width="3" height="1" fill="#bdeeff"/>
+                  <rect x="4" y="1" width="2" height="1" fill="#ffffff"/>
+                  <rect x="7" y="1" width="3" height="1" fill="#bdeeff"/>
+                  <rect x="4" y="4" width="2" height="1" fill="#bdeeff"/>
+                  <rect x="2" y="5" width="1" height="6" fill="#ffffff"/>
+                  <rect x="7" y="5" width="1" height="6" fill="#ffffff"/>
+                  <rect x="1" y="6" width="8" height="1" fill="#d9f7ff"/>
+                  <rect x="4" y="7" width="2" height="2" fill="#ffffff"/>
+                  <rect x="1" y="9" width="8" height="1" fill="#d9f7ff"/>
+                  <rect x="4" y="11" width="2" height="1" fill="#bdeeff"/>
+                  <rect x="0" y="14" width="3" height="1" fill="#bdeeff"/>
+                  <rect x="7" y="14" width="3" height="1" fill="#bdeeff"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-white text-sm">Cyan Frost Lattice Cape</h3>
+                <span class="text-xs font-bold text-emerald-400">FREE • Unlocked</span>
+              </div>
+              <button onclick="equipCape('Cyan Frost Lattice Cape', 'cyan')" class="btn-red w-full py-2 rounded-xl text-xs font-extrabold">
+                Equip Free Cape
+              </button>
+            </div>
+
+            <!-- Cape 3 -->
+            <div class="zoe-card rounded-2xl p-4 flex flex-col items-center text-center gap-3">
+              <div class="p-3 bg-black/60 rounded-xl border border-amber-400/40 shadow-lg">
+                <svg class="w-24 h-36 rounded pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                  <rect width="10" height="16" fill="#b30000"/>
+                  <rect x="3" y="0" width="4" height="2" fill="#800000"/>
+                  <rect x="2" y="3" width="6" height="1" fill="#800000"/>
+                  <rect x="0" y="0" width="1" height="1" fill="#ffcc00"/>
+                  <rect x="9" y="0" width="1" height="1" fill="#ffcc00"/>
+                  <rect x="1" y="1" width="1" height="1" fill="#ffcc00"/>
+                  <rect x="8" y="1" width="1" height="1" fill="#ffcc00"/>
+                  <rect x="2" y="2" width="6" height="1" fill="#ffcc00"/>
+                  <rect x="4" y="10" width="2" height="1" fill="#ffcc00"/>
+                  <rect x="2" y="11" width="2" height="1" fill="#ffcc00"/>
+                  <rect x="6" y="11" width="2" height="1" fill="#ffcc00"/>
+                  <rect x="0" y="15" width="10" height="1" fill="#ffcc00"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-white text-sm">Crimson Gold Migration Cape</h3>
+                <span class="text-xs font-bold text-emerald-400">FREE • Unlocked</span>
+              </div>
+              <button onclick="equipCape('Crimson Gold Migration Cape', 'migration')" class="btn-red w-full py-2 rounded-xl text-xs font-extrabold">
+                Equip Free Cape
+              </button>
+            </div>
+
+            <!-- Cape 4 -->
+            <div class="zoe-card rounded-2xl p-4 flex flex-col items-center text-center gap-3">
+              <div class="p-3 bg-black/60 rounded-xl border border-white/40 shadow-lg">
+                <svg class="w-24 h-36 rounded pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                  <rect width="10" height="16" fill="#ffffff"/>
+                  <rect x="0" y="0" width="10" height="5" fill="#050507"/>
+                  <rect x="0" y="5" width="1" height="1" fill="#050507"/>
+                  <rect x="9" y="5" width="1" height="1" fill="#050507"/>
+                  <rect x="4" y="5" width="2" height="5" fill="#050507"/>
+                  <rect x="3" y="6" width="1" height="1" fill="#050507"/>
+                  <rect x="6" y="6" width="1" height="1" fill="#050507"/>
+                  <rect x="3" y="8" width="1" height="2" fill="#4b4b52"/>
+                  <rect x="6" y="8" width="1" height="2" fill="#4b4b52"/>
+                  <rect x="1" y="10" width="8" height="1" fill="#050507"/>
+                  <rect x="1" y="15" width="2" height="1" fill="#050507"/>
+                  <rect x="7" y="15" width="2" height="1" fill="#050507"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-white text-sm">Monochrome Skull Cape</h3>
+                <span class="text-xs font-bold text-emerald-400">FREE • Unlocked</span>
+              </div>
+              <button onclick="equipCape('Monochrome Skull Cape', 'skull')" class="btn-red w-full py-2 rounded-xl text-xs font-extrabold">
+                Equip Free Cape
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: 100+ SERVERS DIRECTORY ==================== -->
+        <section id="tab-servers" class="hidden flex-col gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-black text-white">Minecraft Multiplayer Servers <span class="text-yellow-400">(105+ Online)</span></h2>
+              <p class="text-xs text-gray-300">Supports both Premium & Cracked accounts with 1-click IP copy & direct connect.</p>
+            </div>
+            <input id="server-search-input" oninput="filterServers()" type="text" placeholder="Search 105+ servers (Sharpness, Hypixel, DonutSMP, Cracked...)" class="w-full sm:w-80 h-10 px-3.5 rounded-xl bg-black/55 border border-yellow-400/30 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-yellow-400" />
+          </div>
+
+          <div id="servers-directory-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[470px] overflow-y-auto pr-1"></div>
+        </section>
+
+        <!-- ==================== TAB 5: SETTINGS & CRACK MODE ==================== -->
+        <section id="tab-settings" class="hidden flex-col gap-4">
+          <h2 class="text-xl font-black text-white">GA Client Settings</h2>
+
+          <div class="zoe-card rounded-2xl p-5 flex items-center justify-between gap-4 border-yellow-400/45">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-extrabold text-white">Enable Crack Mode (Offline / Non-Premium)</h3>
+                <span id="crack-status-pill" class="px-2 py-0.5 rounded text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">ACTIVE</span>
+              </div>
+              <p class="text-xs text-gray-300 mt-1">
+                Allows launching Minecraft Java Edition without a Microsoft/Mojang purchase and joining cracked servers.
+              </p>
+            </div>
+            <button id="crack-toggle-btn" onclick="toggleCrackMode()" class="btn-red px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold shrink-0">
+              Crack Enabled ✓
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="zoe-card rounded-2xl p-5 flex flex-col gap-3">
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-bold text-white">Allocated Memory (RAM)</span>
+                <span id="ram-value-label" class="text-sm font-black text-yellow-400">6144 MB (6 GB)</span>
+              </div>
+              <input type="range" min="2048" max="16384" step="1024" value="6144" oninput="updateRamLabel(this.value)" class="w-full accent-yellow-400 cursor-pointer" />
+              <p class="text-[11px] text-gray-400">Recommended: 4GB - 8GB for Sodium + GA Client Mods.</p>
+            </div>
+
+            <div class="zoe-card rounded-2xl p-5 flex flex-col gap-3">
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-bold text-white">In-Game Custom Theme Injection</span>
+                <span class="text-xs font-extrabold text-yellow-300">Yellow / Gold / Black</span>
+              </div>
+              <p class="text-xs text-gray-300 leading-relaxed">
+                Automatically replaces the default Minecraft panoramic background & HUD accents with GA Client's Yellow & Obsidian Black theme on launch.
+              </p>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== ACCOUNT / STEVE MODAL ==================== -->
+  <div id="account-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="zoe-card w-full max-w-md rounded-2xl p-6 border-yellow-400/40 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <svg class="w-9 h-9 rounded-lg pixelated" viewBox="0 0 8 8" shape-rendering="crispEdges">
+            <rect x="0" y="0" width="8" height="2" fill="#2b1e16"/>
+            <rect x="0" y="2" width="1" height="1" fill="#2b1e16"/>
+            <rect x="7" y="2" width="1" height="1" fill="#2b1e16"/>
+            <rect x="1" y="2" width="6" height="6" fill="#b88463"/>
+            <rect x="0" y="3" width="1" height="5" fill="#b88463"/>
+            <rect x="7" y="3" width="1" height="5" fill="#b88463"/>
+            <rect x="1" y="4" width="1" height="1" fill="#ffffff"/>
+            <rect x="2" y="4" width="1" height="1" fill="#493c8a"/>
+            <rect x="5" y="4" width="1" height="1" fill="#493c8a"/>
+            <rect x="6" y="4" width="1" height="1" fill="#ffffff"/>
+            <rect x="3" y="5" width="2" height="1" fill="#9a6448"/>
+            <rect x="2" y="6" width="1" height="2" fill="#4c2c1b"/>
+            <rect x="5" y="6" width="1" height="2" fill="#4c2c1b"/>
+            <rect x="3" y="7" width="2" height="1" fill="#4c2c1b"/>
+          </svg>
+          <div>
+            <h3 class="text-lg font-black text-white">Add Account (Steve)</h3>
+            <p class="text-xs text-yellow-300">Enter cracked or offline username</p>
+          </div>
+        </div>
+        <button onclick="closeAccountModal()" class="text-gray-400 hover:text-white font-bold">✕</button>
+      </div>
+
+      <input id="custom-username-input" type="text" placeholder="Enter username (e.g., Steve, GAPlayer)..." class="w-full h-11 px-3.5 rounded-xl bg-black/60 border border-yellow-400/35 text-sm text-white placeholder-gray-400 mb-4 focus:outline-none focus:border-yellow-400" />
+
+      <div class="flex gap-2.5">
+        <button onclick="savePlayerAccount()" class="btn-red flex-1 py-2.5 rounded-xl text-sm font-extrabold">Save Account</button>
+        <button onclick="closeAccountModal()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-gray-200">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3D IN-GAME MINECRAFT + GA CLIENT MOD SIMULATION ==================== -->
+  <div id="ingame-overlay" class="hidden fixed inset-0 z-50 bg-[#070709] flex flex-col justify-between overflow-hidden">
+    <!-- Live Three.js 3D Voxel World Canvas -->
+    <div id="mc-3d-viewport" class="absolute inset-0 z-0 cursor-grab active:cursor-grabbing"></div>
+
+    <!-- Custom Crosshair -->
+    <div class="pointer-events-none absolute inset-0 flex items-center justify-center z-10">
+      <div class="w-4 h-0.5 bg-yellow-400 shadow"></div>
+      <div class="h-4 w-0.5 bg-yellow-400 -ml-[9px] shadow"></div>
+    </div>
+
+    <!-- Top HUD Bar -->
+    <div class="relative z-20 flex flex-wrap items-start justify-between gap-4 p-4 sm:p-6 pointer-events-none">
+      <div class="bg-black/75 border border-yellow-400/45 rounded-xl px-4 py-2.5 backdrop-blur-md pointer-events-auto">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-yellow-400 status-dot"></span>
+          <span class="text-xs font-black tracking-wider text-yellow-400 uppercase">GA Client Mod v2.5 • Live 3D World</span>
+        </div>
+        <div class="text-xs text-gray-200 font-mono mt-1">FPS: <span id="live-fps-counter" class="text-emerald-400 font-bold">540</span> | XYZ: <span id="live-xyz-counter" class="text-yellow-300">142.4 / 72.0 / -390.8</span></div>
+        <div class="text-[11px] text-gray-300 font-mono mt-0.5">Cape: <span id="ingame-cape-label" class="text-yellow-300 font-bold">Purple Neon Smile Cape</span> (Stealth)</div>
+        <div class="text-[10px] text-yellow-200/80 mt-1">Drag mouse to orbit • Press <span class="font-bold text-white">C</span> for Zoom • <span class="font-bold text-white">R-Shift</span> to toggle menu</div>
+      </div>
+
+      <!-- Interactive Keystrokes & CPS HUD -->
+      <div id="hud-keystrokes-box" class="bg-black/75 border border-yellow-400/45 rounded-xl p-2.5 backdrop-blur-md flex flex-col items-center gap-1 font-mono text-xs font-bold pointer-events-auto">
+        <div id="key-w" class="w-8 h-8 rounded bg-yellow-400/30 border border-yellow-400 flex items-center justify-center text-white transition-colors">W</div>
+        <div class="flex gap-1">
+          <div id="key-a" class="w-8 h-8 rounded bg-black/75 border border-yellow-400/30 flex items-center justify-center text-gray-200 transition-colors">A</div>
+          <div id="key-s" class="w-8 h-8 rounded bg-black/75 border border-yellow-400/30 flex items-center justify-center text-gray-200 transition-colors">S</div>
+          <div id="key-d" class="w-8 h-8 rounded bg-black/75 border border-yellow-400/30 flex items-center justify-center text-gray-200 transition-colors">D</div>
+        </div>
+        <div class="flex gap-1 mt-0.5 w-full">
+          <div class="flex-1 py-1 rounded bg-yellow-400/20 border border-yellow-400/35 text-center text-[10px] text-yellow-200">LMB 14 CPS</div>
+          <div class="flex-1 py-1 rounded bg-yellow-400/20 border border-yellow-400/35 text-center text-[10px] text-yellow-200">RMB 18 CPS</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center GA Client In-Game Mod Menu -->
+    <div id="ingame-mod-menu-card" class="relative z-20 w-full max-w-2xl mx-auto launcher-window rounded-2xl p-5 border-yellow-400/50 m-4">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-yellow-400/25">
+        <div>
+          <h3 class="text-lg font-black text-white">GA Client In-Game Mod Menu <span class="text-xs text-yellow-400 font-bold">(Right-Shift)</span></h3>
+          <p class="text-xs text-gray-300">Custom Yellow/Gold/Black in-game sky active • Click any mod to test live in 3D:</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleModMenuVisibility()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white">
+            Hide HUD
+          </button>
+          <button onclick="closeIngamePreview()" class="btn-red px-4 py-2 rounded-xl text-xs font-extrabold">
+            Exit Game
+          </button>
+        </div>
+      </div>
+
+      <div id="ingame-mod-toggles" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+    </div>
+
+    <!-- Floating Re-open Menu Button when hidden -->
+    <button id="reopen-modmenu-btn" onclick="toggleModMenuVisibility()" class="hidden relative z-20 mx-auto mb-2 btn-red px-4 py-1.5 rounded-full text-xs font-extrabold">
+      Open GA Client Mod Menu (R-Shift)
+    </button>
+
+    <div class="relative z-20 text-center text-xs text-yellow-200/90 font-medium pb-3">
+      Minecraft Java Edition (<span id="ingame-ver-label">1.19.2</span>) • Running with GA Client Custom Mod & Yellow/Black Sky
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE & DATA ====================
+    let crackEnabled = true;
+    let currentVersion = '1.19.2';
+    let equippedCape = 'Purple Neon Smile Cape';
+    let capeStealth = true;
+    let soundEnabled = true;
+
+    // Web Audio API Crisp Click Sound Generator
+    let audioCtx = null;
+    function playClick(freq = 540) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(180, audioCtx.currentTime + 0.045);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.045);
+      } catch (e) {}
+    }
+
+    function toggleUISound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('sound-toggle-btn');
+      if (btn) btn.classList.toggle('opacity-40', !soundEnabled);
+      if (soundEnabled) playClick(680);
+      showToast(soundEnabled ? 'UI Sound Effects Enabled' : 'UI Sound Effects Muted');
+    }
+
+    // Feather-style In-Game GA Client Mod Features
+    const zoeClientMods = [
+      { name: 'FreeCam', desc: 'Detach camera & fly freely', enabled: true },
+      { name: 'FreeLook (360°)', desc: 'Orbit camera 360° around Steve', enabled: true },
+      { name: 'ToggleSprint / Sneak', desc: 'Auto sprint & sneak lock', enabled: true },
+      { name: 'Keystrokes & CPS', desc: 'Live WASD & LMB/RMB counter', enabled: true },
+      { name: 'Zoom (C-Key)', desc: 'Smooth 2.5x OptiFine zoom', enabled: false },
+      { name: 'Fullbright', desc: 'Max gamma & bright gold glow', enabled: true },
+      { name: 'Armor & Potion HUD', desc: 'Displays durability & effects', enabled: true },
+      { name: 'Hitboxes & Crosshair', desc: 'Custom yellow/black crosshair', enabled: false },
+      { name: 'Motion Blur & Waypoints', desc: 'Smooth frames + death markers', enabled: true }
+    ];
+
+    // Live Modrinth API State + Fallback Catalog (with real icons, titles, authors, downloads & descriptions)
+    let currentProjectType = 'mod'; // 'mod' | 'resourcepack' | 'modpack'
+    let filterByCurrentVersion = false;
+    let modrinthOffset = 0;
+    const MODRINTH_LIMIT = 20;
+    let modrinthHits = [];
+    let modrinthTotalHits = 0;
+    let modrinthLoading = false;
+    let modrinthSearchTimeout = null;
+    const installedSlugs = new Set(['ga-client-core', 'sodium', 'lithium', 'starlight', 'entityculling', 'bare-bones']);
+
+    const fallbackModrinthData = {
+      mod: [
+        { slug: 'ga-client-core', title: 'GA Client Core Mod', author: 'GA Team', downloads: 985000, categories: ['utility', 'optimization'], description: 'Built-in FreeCam, FreeLook, Keystrokes, Cape Stealth & Yellow/Black In-Game Theme.', icon_url: '' },
+        { slug: 'sodium', title: 'Sodium', author: 'jellysquid3', downloads: 64200000, categories: ['optimization'], description: 'A modern rendering engine for Minecraft which greatly improves frame rates and reduces micro-stutter.', icon_url: 'https://cdn.modrinth.com/data/AANobbMI/icon.png' },
+        { slug: 'lithium', title: 'Lithium', author: 'jellysquid3', downloads: 42100000, categories: ['optimization'], description: 'No-compromises game logic and server optimization mod for Minecraft Java Edition.', icon_url: 'https://cdn.modrinth.com/data/gvQqBUqZ/icon.png' },
+        { slug: 'iris', title: 'Iris Shaders', author: 'coderbot', downloads: 38900000, categories: ['shaders'], description: 'A modern shaders mod for Minecraft intended to be compatible with existing OptiFine shader packs.', icon_url: 'https://cdn.modrinth.com/data/YL57xq9U/icon.png' },
+        { slug: 'entityculling', title: 'Entity Culling', author: 'tr7zw', downloads: 31500000, categories: ['optimization'], description: 'Using async path-tracing to hide Block-/Entities that are not visible behind walls.', icon_url: 'https://cdn.modrinth.com/data/NNAgCjsB/icon.png' },
+        { slug: 'fabric-api', title: 'Fabric API', author: 'modmuss50', downloads: 95400000, categories: ['library'], description: 'Core API library for the Fabric toolchain required by almost all Fabric mods.', icon_url: 'https://cdn.modrinth.com/data/P7dR8mSH/icon.png' },
+        { slug: 'modmenu', title: 'Mod Menu', author: 'Prospector', downloads: 44700000, categories: ['utility'], description: 'Adds a clean mod list screen to view and configure all installed Fabric mods.', icon_url: 'https://cdn.modrinth.com/data/mOgUt4GM/icon.png' },
+        { slug: 'ferrite-core', title: 'FerriteCore', author: 'malte0811', downloads: 29800000, categories: ['optimization'], description: 'Memory usage optimizations that drastically reduce RAM consumption in modded Minecraft.', icon_url: 'https://cdn.modrinth.com/data/uXXizFIs/icon.png' }
+      ],
+      resourcepack: [
+        { slug: 'bare-bones', title: 'Bare Bones', author: 'RobotPantaloons', downloads: 18400000, categories: ['simplistic', 'trailer'], description: 'A texture pack with the purpose of bringing your world and the default Minecraft textures to its bare bones.', icon_url: 'https://cdn.modrinth.com/data/9s6osm5g/icon.png' },
+        { slug: 'faithful-32x', title: 'Faithful 32x', author: 'Faithful Team', downloads: 14200000, categories: ['faithful', '32x'], description: 'Doubles the resolution of vanilla textures while staying completely true to the original Minecraft art style.', icon_url: 'https://cdn.modrinth.com/data/w0TnApzs/icon.png' },
+        { slug: 'fresh-animations', title: 'Fresh Animations', author: 'FreshLX', downloads: 21600000, categories: ['animated', 'mobs'], description: 'Dynamic, expressive entity animations for vanilla Minecraft mobs using EMF/ETF.', icon_url: 'https://cdn.modrinth.com/data/50dA9Sha/icon.png' },
+        { slug: 'xali-enchanted-books', title: "xali's Enchanted Books", author: 'xalixilax', downloads: 9300000, categories: ['utility', 'gui'], description: 'Unique custom sprites and icons for every enchanted book in Minecraft.', icon_url: 'https://cdn.modrinth.com/data/7YjclQ2c/icon.png' },
+        { slug: 'low-fire-pvp', title: 'GA Yellow & Gold PvP 16x', author: 'GA Artists', downloads: 640000, categories: ['combat', '16x'], description: 'Clean short swords, low fire, custom gold/yellow critical particles & crisp UI for PvP.', icon_url: '' },
+        { slug: 'stay-true', title: 'Stay True', author: 'haimcypho', downloads: 11800000, categories: ['realistic', '16x'], description: 'Enhances vanilla textures with connected blocks, bushy leaves, and subtle color variations.', icon_url: 'https://cdn.modrinth.com/data/1IjD5062/icon.png' }
+      ],
+      modpack: [
+        { slug: 'fabulously-optimized', title: 'Fabulously Optimized', author: 'robotkoer', downloads: 16900000, categories: ['optimization', 'vanilla+'], description: 'A simple Minecraft modpack focusing on performance and graphics enhancements.', icon_url: 'https://cdn.modrinth.com/data/1KVo5zza/icon.png' },
+        { slug: 'simply-optimized', title: 'Simply Optimized', author: 'hyperdefined', downloads: 5400000, categories: ['optimization'], description: 'The fastest lightweight performance modpack built to maximize FPS on any PC.', icon_url: 'https://cdn.modrinth.com/data/BYfVnHa7/icon.png' },
+        { slug: 'ga-pvp-ultra', title: 'GA Client Crystal & Bedwars Ultra Pack', author: 'GA Team', downloads: 890000, categories: ['combat', 'optimization'], description: 'Includes Sodium, Lithium, EntityCulling, FreeCam, FreeLook & Yellow/Black HUD.', icon_url: '' },
+        { slug: 'cobblemon-fabric', title: 'Cobblemon Official [Fabric]', author: 'Cobblemon', downloads: 7800000, categories: ['adventure', 'mobs'], description: 'The official Cobblemon modpack on Fabric with shaders and quality-of-life mods.', icon_url: 'https://cdn.modrinth.com/data/5FFgwNNP/icon.png' }
+      ]
+    };
+
+    // Generate 105+ Servers
+    const featuredServers = [
+      { name: 'Sharpness', ip: 'sharpness.gg', players: '1,420/2,500', category: 'Crystal PvP', ping: 18 },
+      { name: 'PvPLegacy', ip: 'play.pvplegacy.net', players: '842/1,500', category: '1.9+ Duels', ping: 24 },
+      { name: 'Hypixel Network', ip: 'mc.hypixel.net', players: '48,910/200,000', category: 'Minigames', ping: 31 },
+      { name: 'Minemen Club', ip: 'minemen.club', players: '2,315/5,000', category: 'Practice PvP', ping: 19 },
+      { name: 'DonutSMP', ip: 'donutsmp.net', players: '6,412/10,000', category: 'Hardcore SMP', ping: 22 }
+    ];
+
+    const extraServerNames = [
+      'AppleMC', 'PikaNetwork', 'JartexNetwork', 'BlocksMC', 'Gamster', 'Twerion', 'GommeHD', 'CubeCraft',
+      '2b2t', 'Lunar Network', 'Hoplite', 'MCCI (MCC Island)', 'VeltPvP', 'ColdPvP', 'Stray.gg', 'CatPvP',
+      'ZedarMC', 'JackpotMC', 'Roleplay Hub', 'PurplePrison', 'OPBlocks', 'Complex Gaming', 'ManaCube',
+      'AkumaMC', 'TulipSurvival', 'EarthMC', 'Wynncraft', 'Mineberry', 'Dexland', 'VimeWorld', 'FunTime',
+      'HolyWorld', 'ReallyWorld', 'SunRise', 'AresMine', 'MST Network', 'Hypixel China', 'Herobrine.org',
+      'CrackedMC', 'Librecraft', 'UniversoCraft', 'ZoneCraft', 'SuperCraft', 'HydraCraft', 'NetherGames',
+      'Lifeboat', 'The Hive', 'Mineplex Legacy', 'Shotbow', 'Overcast', 'Badlion Legacy', 'Kohi.us',
+      'Arcane', 'HCTeams', 'FaithfulMC', 'CavePvP', 'ViperMC', 'SagePvP', 'DynamicPvP', 'Ghostly',
+      'Rinaorc', 'Funcraft', 'Epicube', 'Paladium', 'NationsGlory', 'Ascentia', 'KinaMC', 'ZetaCraft',
+      'CrimsonPvP', 'RoseMC', 'PinkNetwork', 'ShadowSMP', 'LifestealMC', 'BlissSMP', 'InfuseSMP',
+      'HoaxMC', 'AetherMC', 'NovaNetwork', 'StarMC', 'GalaxyPvP', 'CosmoMC', 'OrbitSMP', 'VortexPvP',
+      'TitanMC', 'OmegaCraft', 'DeltaPvP', 'AlphaMC', 'SigmaNetwork', 'KryptonMC', 'XenonPvP', 'NeonCraft',
+      'CyberMC', 'MatrixPvP', 'PulseNetwork', 'FlameMC', 'BlazePvP', 'FrostMC', 'GlacierSMP', 'StormPvP',
+      'ThunderMC', 'ApexNetwork'
+    ];
+
+    const all105Servers = [
+      ...featuredServers,
+      ...extraServerNames.map((name, idx) => ({
+        name,
+        ip: `play.${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.net`,
+        players: `${120 + ((idx * 73) % 2400)}/5000`,
+        category: idx % 3 === 0 ? 'Cracked & Premium' : idx % 3 === 1 ? 'PvP / Lifesteal' : 'Survival / Skyblock',
+        ping: 16 + ((idx * 11) % 68)
+      }))
+    ];
+
+    // ==================== AMBIENT PARTICLE CANVAS ====================
+    function initParticles() {
+      const canvas = document.getElementById('particle-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w = (canvas.width = window.innerWidth);
+      let h = (canvas.height = window.innerHeight);
+
+      window.addEventListener('resize', () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+
+      const dots = Array.from({ length: 44 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 2.2 + 0.8,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: -Math.random() * 0.55 - 0.15,
+        color: Math.random() > 0.45 ? 'rgba(250, 204, 21, 0.55)' : 'rgba(245, 158, 11, 0.48)'
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (const d of dots) {
+          d.x += d.vx;
+          d.y += d.vy;
+          if (d.y < -10) { d.y = h + 10; d.x = Math.random() * w; }
+          if (d.x < -10) d.x = w + 10;
+          if (d.x > w + 10) d.x = -10;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          ctx.fillStyle = d.color;
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    // ==================== NAVIGATION & UI FUNCTIONS ====================
+    function switchTab(tabName) {
+      playClick(600);
+      const tabs = ['play', 'mods', 'cosmetics', 'servers', 'settings'];
+      tabs.forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const nav = document.getElementById(`nav-${t}`);
+        if (sec) {
+          sec.classList.add('hidden');
+          sec.classList.remove('flex');
+        }
+        if (nav) nav.classList.remove('active');
+      });
+
+      const activeSec = document.getElementById(`tab-${tabName}`);
+      const activeNav = document.getElementById(`nav-${tabName}`);
+      if (activeSec) {
+        activeSec.classList.remove('hidden');
+        activeSec.classList.add('flex');
+      }
+      if (activeNav) activeNav.classList.add('active');
+
+      if (tabName === 'mods' && modrinthHits.length === 0) {
+        fetchModrinthProjects(true);
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2.5 rounded-xl bg-[#11100b] border border-yellow-400/50 text-xs font-bold text-white shadow-xl flex items-center gap-2 transition-all';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-yellow-400"></span><span>${msg}</span>`;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 2600);
+    }
+
+    function copyServerIP(ip) {
+      playClick(720);
+      const tmp = document.createElement('textarea');
+      tmp.value = ip;
+      document.body.appendChild(tmp);
+      tmp.select();
+      document.execCommand('copy');
+      document.body.removeChild(tmp);
+      showToast(`Copied Server IP: ${ip}`);
+    }
+
+    // ==================== VERSION SELECTOR ====================
+    function toggleVersionDropdown() {
+      playClick(520);
+      const dd = document.getElementById('version-dropdown');
+      if (dd) dd.classList.toggle('hidden');
+    }
+
+    function selectVersion(ver, loader) {
+      playClick(640);
+      currentVersion = ver;
+      const versionTextEl = document.getElementById('selected-version-text');
+      const loaderBadgeEl = document.getElementById('selected-loader-badge');
+      const ingameVerEl = document.getElementById('ingame-ver-label');
+      const verFilterLabel = document.getElementById('modrinth-ver-filter-label');
+      const dropdownEl = document.getElementById('version-dropdown');
+
+      if (versionTextEl) versionTextEl.textContent = ver;
+      if (loaderBadgeEl) loaderBadgeEl.textContent = loader;
+      if (ingameVerEl) ingameVerEl.textContent = ver;
+      if (verFilterLabel && filterByCurrentVersion) verFilterLabel.textContent = ver;
+      if (dropdownEl) dropdownEl.classList.add('hidden');
+
+      if (filterByCurrentVersion) {
+        fetchModrinthProjects(true);
+      }
+      showToast(`Selected Minecraft ${ver} (${loader} + GAMod)`);
+    }
+
+    // ==================== LIVE MODRINTH API (MODS, RESOURCE PACKS, MODPACKS) ====================
+    function formatDownloads(num) {
+      if (!num && num !== 0) return '0';
+      if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+      if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+      return num.toString();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function switchModSubtab(projectType) {
+      playClick(580);
+      currentProjectType = projectType;
+      const btnMod = document.getElementById('subtab-mods');
+      const btnRp = document.getElementById('subtab-resourcepacks');
+      const btnPack = document.getElementById('subtab-modpacks');
+
+      const inactiveClass = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-gray-300 hover:text-yellow-200';
+      const activeClass = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold btn-red';
+
+      btnMod.className = projectType === 'mod' ? activeClass : inactiveClass;
+      btnRp.className = projectType === 'resourcepack' ? activeClass : inactiveClass;
+      btnPack.className = projectType === 'modpack' ? activeClass : inactiveClass;
+
+      fetchModrinthProjects(true);
+    }
+
+    function toggleModrinthVersionFilter() {
+      playClick(560);
+      filterByCurrentVersion = !filterByCurrentVersion;
+      const label = document.getElementById('modrinth-ver-filter-label');
+      label.textContent = filterByCurrentVersion ? currentVersion : 'All Versions';
+      fetchModrinthProjects(true);
+    }
+
+    function handleModrinthSearchInput() {
+      clearTimeout(modrinthSearchTimeout);
+      modrinthSearchTimeout = setTimeout(() => {
+        fetchModrinthProjects(true);
+      }, 320);
+    }
+
+    function loadMoreModrinth() {
+      if (modrinthLoading) return;
+      playClick(600);
+      fetchModrinthProjects(false);
+    }
+
+    async function fetchModrinthProjects(reset = true) {
+      if (modrinthLoading) return;
+      modrinthLoading = true;
+
+      if (reset) {
+        modrinthOffset = 0;
+        modrinthHits = [];
+      }
+
+      const grid = document.getElementById('mods-list-grid');
+      const totalBadge = document.getElementById('modrinth-total-badge');
+      const loadMoreBtn = document.getElementById('modrinth-load-more-btn');
+      const query = (document.getElementById('mod-search-input')?.value || '').trim();
+
+      if (reset) {
+        totalBadge.textContent = 'Fetching Modrinth...';
+        grid.innerHTML = Array.from({ length: 6 }).map(() => `
+          <div class="zoe-card rounded-xl p-3.5 flex items-start gap-3.5 animate-pulse">
+            <div class="w-14 h-14 rounded-xl bg-yellow-400/15 shrink-0"></div>
+            <div class="flex-1 space-y-2">
+              <div class="h-4 bg-white/10 rounded w-1/2"></div>
+              <div class="h-3 bg-white/10 rounded w-full"></div>
+              <div class="h-3 bg-white/10 rounded w-3/4"></div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        loadMoreBtn.textContent = 'Loading...';
+      }
+
+      try {
+        const facets = [[`project_type:${currentProjectType}`]];
+        if (filterByCurrentVersion) {
+          facets.push([`versions:${currentVersion}`]);
+        }
+
+        const params = new URLSearchParams({
+          limit: MODRINTH_LIMIT.toString(),
+          offset: modrinthOffset.toString(),
+          index: query ? 'relevance' : 'downloads',
+          facets: JSON.stringify(facets)
+        });
+        if (query) params.set('query', query);
+
+        const response = await fetch(`https://api.modrinth.com/v2/search?${params.toString()}`);
+        if (!response.ok) throw new Error('Modrinth API unreachable');
+        const data = await response.json();
+
+        modrinthTotalHits = data.total_hits || 0;
+        const newHits = data.hits || [];
+        modrinthHits = reset ? newHits : [...modrinthHits, ...newHits];
+        modrinthOffset += newHits.length;
+
+        const typeLabel = currentProjectType === 'resourcepack' ? 'Resource Packs' : currentProjectType === 'modpack' ? 'Modpacks' : 'Mods';
+        totalBadge.textContent = `${modrinthTotalHits.toLocaleString()} ${typeLabel} on Modrinth`;
+        renderModrinthGrid();
+      } catch (err) {
+        // Graceful offline/sandbox fallback with real Modrinth icons & metadata
+        const fallbackList = (fallbackModrinthData[currentProjectType] || []).filter(item =>
+          !query ||
+          item.title.toLowerCase().includes(query.toLowerCase()) ||
+          item.description.toLowerCase().includes(query.toLowerCase())
+        );
+        modrinthHits = fallbackList;
+        modrinthTotalHits = fallbackList.length;
+        totalBadge.textContent = `${modrinthTotalHits} Featured ${currentProjectType === 'resourcepack' ? 'Resource Packs' : currentProjectType === 'modpack' ? 'Modpacks' : 'Mods'}`;
+        renderModrinthGrid();
+      } finally {
+        modrinthLoading = false;
+        loadMoreBtn.textContent = 'Load More from Modrinth ↓';
+        loadMoreBtn.classList.toggle('hidden', modrinthHits.length >= modrinthTotalHits);
+      }
+    }
+
+    function renderModrinthGrid() {
+      const grid = document.getElementById('mods-list-grid');
+      const showingText = document.getElementById('modrinth-showing-text');
+      showingText.textContent = `Showing ${modrinthHits.length} of ${modrinthTotalHits.toLocaleString()} projects`;
+
+      if (modrinthHits.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-gray-400">No Modrinth projects matched your search. Try another keyword!</div>`;
+        return;
+      }
+
+      const fallbackSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#18150c"/><rect x="8" y="8" width="48" height="48" rx="8" fill="#facc15" fill-opacity="0.18" stroke="#facc15" stroke-width="2"/><text x="32" y="39" text-anchor="middle" fill="#facc15" font-family="sans-serif" font-weight="900" font-size="22">GA</text></svg>`)}`;
+
+      grid.innerHTML = modrinthHits.map((item) => {
+        const slug = item.slug || item.project_id;
+        const isInstalled = installedSlugs.has(slug);
+        const iconSrc = item.icon_url ? escapeHtml(item.icon_url) : fallbackSvg;
+        const catTag = (item.categories && item.categories[0]) ? item.categories[0] : currentProjectType;
+        const modrinthUrl = `https://modrinth.com/${currentProjectType}/${encodeURIComponent(slug)}`;
+
+        return `
+          <div class="zoe-card rounded-xl p-3.5 flex items-start gap-3.5 justify-between">
+            <!-- Project Icon / Image -->
+            <img src="${iconSrc}" onerror="this.onerror=null;this.src='${fallbackSvg}';" alt="${escapeHtml(item.title)}" class="w-14 h-14 rounded-xl object-cover bg-black/70 border border-yellow-400/30 shrink-0 shadow-md" />
+
+            <!-- Project Name, Author, Tags & Description -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="font-extrabold text-sm text-white truncate max-w-[190px] sm:max-w-[230px]" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</h3>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-yellow-400/15 text-yellow-300 border border-yellow-400/25">${escapeHtml(catTag)}</span>
+              </div>
+              <div class="flex items-center gap-2 text-[11px] text-gray-400 mt-0.5">
+                <span>by <strong class="text-gray-200">${escapeHtml(item.author || 'Modrinth Creator')}</strong></span>
+                <span>•</span>
+                <span class="text-emerald-400 font-bold">⬇ ${formatDownloads(item.downloads)}</span>
+              </div>
+              <p class="text-xs text-gray-300 mt-1.5 line-clamp-2 leading-relaxed">${escapeHtml(item.description || 'No description provided.')}</p>
+            </div>
+
+            <!-- Install & External Modrinth Link -->
+            <div class="flex flex-col items-end gap-1.5 shrink-0">
+              <button onclick="toggleModrinthInstall('${escapeHtml(slug)}', '${escapeHtml(item.title)}')" class="${isInstalled ? 'bg-white/15 text-yellow-200 border border-yellow-400/30' : 'btn-red'} px-3.5 py-1.5 rounded-lg text-xs font-extrabold">
+                ${isInstalled ? 'Installed ✓' : 'Install'}
+              </button>
+              <a href="${modrinthUrl}" target="_blank" rel="noopener noreferrer" title="Open on Modrinth" class="text-[10px] font-bold text-gray-400 hover:text-yellow-300 underline">
+                Modrinth ↗
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleModrinthInstall(slug, title) {
+      playClick(650);
+      if (installedSlugs.has(slug)) {
+        installedSlugs.delete(slug);
+        showToast(`Removed ${title}`);
+      } else {
+        installedSlugs.add(slug);
+        showToast(`Installed ${title} into GA Client (${currentVersion})`);
+      }
+      renderModrinthGrid();
+    }
+
+    // ==================== CAPES, 3D WARDROBE & STEALTH ====================
+    const capeSvgTemplates = {
+      purple: `<svg class="w-full h-full pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges"><rect width="10" height="16" fill="#040406"/><rect x="0" y="5" width="1" height="1" fill="#8b00ff"/><rect x="9" y="5" width="1" height="1" fill="#8b00ff"/><rect x="1" y="8" width="1" height="5" fill="#8b00ff"/><rect x="8" y="8" width="1" height="5" fill="#8b00ff"/><rect x="1" y="12" width="8" height="1" fill="#8b00ff"/></svg>`,
+      cyan: `<svg class="w-full h-full pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges"><rect width="10" height="16" fill="#7c8587"/><rect x="4" y="4" width="2" height="1" fill="#bdeeff"/><rect x="2" y="5" width="1" height="6" fill="#ffffff"/><rect x="7" y="5" width="1" height="6" fill="#ffffff"/><rect x="1" y="6" width="8" height="1" fill="#d9f7ff"/><rect x="4" y="7" width="2" height="2" fill="#ffffff"/><rect x="1" y="9" width="8" height="1" fill="#d9f7ff"/><rect x="4" y="11" width="2" height="1" fill="#bdeeff"/></svg>`,
+      migration: `<svg class="w-full h-full pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges"><rect width="10" height="16" fill="#b30000"/><rect x="1" y="1" width="1" height="1" fill="#ffcc00"/><rect x="8" y="1" width="1" height="1" fill="#ffcc00"/><rect x="2" y="2" width="6" height="1" fill="#ffcc00"/><rect x="4" y="10" width="2" height="1" fill="#ffcc00"/><rect x="2" y="11" width="2" height="1" fill="#ffcc00"/><rect x="6" y="11" width="2" height="1" fill="#ffcc00"/><rect x="0" y="15" width="10" height="1" fill="#ffcc00"/></svg>`,
+      skull: `<svg class="w-full h-full pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges"><rect width="10" height="16" fill="#ffffff"/><rect x="0" y="0" width="10" height="5" fill="#050507"/><rect x="0" y="5" width="1" height="1" fill="#050507"/><rect x="9" y="5" width="1" height="1" fill="#050507"/><rect x="4" y="5" width="2" height="5" fill="#050507"/><rect x="3" y="6" width="1" height="1" fill="#050507"/><rect x="6" y="6" width="1" height="1" fill="#050507"/><rect x="1" y="10" width="8" height="1" fill="#050507"/></svg>`
+    };
+
+    function equipCape(capeName, key = 'purple') {
+      playClick(700);
+      equippedCape = capeName;
+      document.getElementById('equipped-cape-status').textContent = `Equipped: ${capeName}`;
+      document.getElementById('ingame-cape-label').textContent = capeName;
+      const wardrobeEl = document.getElementById('wardrobe-live-cape');
+      if (wardrobeEl && capeSvgTemplates[key]) {
+        wardrobeEl.innerHTML = capeSvgTemplates[key];
+      }
+      showToast(`Equipped Free ${capeName} (${capeStealth ? 'Hidden from other users' : 'Visible'})`);
+    }
+
+    function toggleCapeStealth() {
+      playClick(550);
+      capeStealth = document.getElementById('cape-stealth-toggle').checked;
+      showToast(capeStealth ? 'Stealth ON: Other GA Client players cannot see your cape' : 'Stealth OFF');
+    }
+
+    // ==================== 105 SERVERS RENDERING ====================
+    const serverBadgePalette = ['#facc15', '#38bdf8', '#fb7185', '#34d399', '#a78bfa', '#fb923c', '#f472b6', '#22d3ee'];
+
+    function getServerFallbackSvg(name, accent = '#facc15') {
+      const clean = (name || 'MC').replace(/[^A-Za-z0-9]/g, '');
+      const initials = (clean.slice(0, 2) || 'MC').toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#18181b"/>
+            <stop offset="100%" stop-color="#09090b"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="12" fill="url(#g)"/>
+        <rect x="4" y="4" width="56" height="56" rx="10" fill="none" stroke="${accent}" stroke-width="3"/>
+        <path d="M12 12H22V16H16V22H12V12ZM52 52H42V48H48V42H52V52Z" fill="${accent}" opacity="0.7"/>
+        <text x="32" y="40" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="900" font-size="22">${initials}</text>
+      </svg>`;
+      return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+    }
+
+    function renderServers(list) {
+      const container = document.getElementById('servers-directory-list');
+      container.innerHTML = list.map((srv, i) => {
+        const accent = serverBadgePalette[i % serverBadgePalette.length];
+        const fallbackUri = getServerFallbackSvg(srv.name, accent);
+        const iconUrl = `https://api.mcsrvstat.us/icon/${encodeURIComponent(srv.ip)}`;
+
+        return `
+        <div class="zoe-card rounded-xl p-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="relative w-11 h-11 rounded-xl bg-black/80 border border-yellow-400/35 shrink-0 overflow-hidden shadow-md">
+              <img src="${iconUrl}" loading="lazy" alt="${escapeHtml(srv.name)} Logo" onerror="this.onerror=null;this.src='${fallbackUri}';" class="w-full h-full object-cover pixelated" />
+              <span class="absolute bottom-0 right-0 px-1 text-[9px] font-black bg-black/85 text-yellow-300 rounded-tl">#${i + 1}</span>
+            </div>
+            <div class="truncate">
+              <div class="flex items-center gap-2">
+                <span class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(srv.name)}</span>
+                <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-1.5 rounded">${srv.ping}ms</span>
+              </div>
+              <div class="text-[11px] text-gray-400 font-mono truncate">${escapeHtml(srv.ip)} • ${escapeHtml(srv.players)}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="copyServerIP('${escapeHtml(srv.ip)}')" title="Copy Server IP" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-yellow-400/25 text-xs font-bold text-gray-200">IP</button>
+            <button onclick="connectToServer('${escapeHtml(srv.name)}', '${escapeHtml(srv.ip)}')" class="btn-red px-4 py-1.5 rounded-lg text-xs font-extrabold">
+              Connect
+            </button>
+          </div>
+        </div>
+      `;
+      }).join('');
+    }
+
+    function filterServers() {
+      const q = document.getElementById('server-search-input').value.toLowerCase();
+      const filtered = all105Servers.filter(s =>
+        s.name.toLowerCase().includes(q) ||
+        s.ip.toLowerCase().includes(q) ||
+        s.category.toLowerCase().includes(q)
+      );
+      renderServers(filtered);
+    }
+
+    function connectToServer(name, ip) {
+      playClick(680);
+      showToast(`Connecting to ${name} (${ip}) on ${currentVersion}...`);
+      launchMinecraft();
+    }
+
+    // ==================== SETTINGS & CRACK MODE ====================
+    function toggleCrackMode() {
+      playClick(620);
+      crackEnabled = !crackEnabled;
+      const btn = document.getElementById('crack-toggle-btn');
+      const pill = document.getElementById('crack-status-pill');
+      const headerBadge = document.getElementById('crack-header-badge');
+
+      if (crackEnabled) {
+        btn.textContent = 'Crack Enabled ✓';
+        pill.textContent = 'ACTIVE';
+        pill.className = 'px-2 py-0.5 rounded text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        headerBadge.classList.remove('hidden');
+        showToast('Crack Mode Enabled! Offline & Cracked servers unlocked.');
+      } else {
+        btn.textContent = 'Enable Crack Mode';
+        pill.textContent = 'OFF';
+        pill.className = 'px-2 py-0.5 rounded text-[10px] font-black bg-red-500/20 text-red-300 border border-red-500/40';
+        headerBadge.classList.add('hidden');
+        showToast('Crack Mode Disabled (Premium Microsoft Auth required).');
+      }
+    }
+
+    function updateRamLabel(val) {
+      document.getElementById('ram-value-label').textContent = `${val} MB (${(val / 1024).toFixed(0)} GB)`;
+    }
+
+    // ==================== STEVE ACCOUNT MODAL ====================
+    function openAccountModal() {
+      playClick(560);
+      document.getElementById('account-modal').classList.remove('hidden');
+    }
+
+    function closeAccountModal() {
+      playClick(460);
+      document.getElementById('account-modal').classList.add('hidden');
+    }
+
+    function savePlayerAccount() {
+      playClick(660);
+      const val = document.getElementById('custom-username-input').value.trim();
+      if (val) {
+        document.getElementById('header-account-name').textContent = val;
+        document.getElementById('header-account-sub').textContent = `Steve • ${crackEnabled ? 'Cracked' : 'Microsoft'}`;
+        showToast(`Logged in as ${val} (Steve Skin)!`);
+      } else {
+        document.getElementById('header-account-name').textContent = 'Add Account';
+        showToast('Default Steve account ready!');
+      }
+      closeAccountModal();
+    }
+
+    // ==================== 3D IN-GAME LAUNCH & GA CLIENT MOD SIMULATION ====================
+    let isLaunching = false;
+    let threeSceneInitialized = false;
+    let threeCamera = null;
+    let zoomActive = false;
+
+    function launchMinecraft() {
+      if (isLaunching) return;
+      playClick(750);
+      isLaunching = true;
+
+      const wrap = document.getElementById('launch-progress-wrap');
+      const bar = document.getElementById('launch-progress-bar');
+      const step = document.getElementById('launch-step-text');
+      const pct = document.getElementById('launch-percent-text');
+      const btnText = document.getElementById('launch-btn-text');
+
+      wrap.classList.remove('hidden');
+      wrap.classList.add('flex');
+      btnText.textContent = 'Launching...';
+
+      const stages = [
+        { p: 25, t: `Loading Fabric ${currentVersion} & Sodium...` },
+        { p: 60, t: 'Injecting GA Client HUD (FreeCam, FreeLook, Keystrokes)...' },
+        { p: 90, t: 'Applying Custom Yellow/Gold/Black In-Game Background...' },
+        { p: 100, t: 'Ready! Entering World...' }
+      ];
+
+      let i = 0;
+      const timer = setInterval(() => {
+        if (i < stages.length) {
+          bar.style.width = `${stages[i].p}%`;
+          pct.textContent = `${stages[i].p}%`;
+          step.textContent = stages[i].t;
+          i++;
+        } else {
+          clearInterval(timer);
+          isLaunching = false;
+          btnText.textContent = 'Launch Fabric';
+          wrap.classList.add('hidden');
+          wrap.classList.remove('flex');
+          bar.style.width = '0%';
+
+          renderIngameModToggles();
+          document.getElementById('ingame-overlay').classList.remove('hidden');
+          init3DInGameWorld();
+          showToast(`Minecraft ${currentVersion} launched with GA Client Mod!`);
+        }
+      }, 240);
+    }
+
+    function closeIngamePreview() {
+      playClick(480);
+      document.getElementById('ingame-overlay').classList.add('hidden');
+    }
+
+    function toggleModMenuVisibility() {
+      playClick(580);
+      const card = document.getElementById('ingame-mod-menu-card');
+      const btn = document.getElementById('reopen-modmenu-btn');
+      card.classList.toggle('hidden');
+      btn.classList.toggle('hidden');
+    }
+
+    function renderIngameModToggles() {
+      const container = document.getElementById('ingame-mod-toggles');
+      container.innerHTML = zoeClientMods.map((mod, idx) => `
+        <button onclick="toggleIngameFeature(${idx})" class="p-3 rounded-xl border text-left transition-all ${mod.enabled ? 'bg-yellow-400/20 border-yellow-400 text-white' : 'bg-black/60 border-white/10 text-gray-400'}">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold">${mod.name}</span>
+            <span class="text-[10px] font-black px-1.5 py-0.5 rounded ${mod.enabled ? 'bg-yellow-400 text-black' : 'bg-white/10 text-gray-400'}">${mod.enabled ? 'ON' : 'OFF'}</span>
+          </div>
+          <p class="text-[10px] opacity-80 mt-1">${mod.desc}</p>
+        </button>
+      `).join('');
+    }
+
+    function toggleIngameFeature(idx) {
+      playClick(640);
+      zoeClientMods[idx].enabled = !zoeClientMods[idx].enabled;
+      renderIngameModToggles();
+
+      const mod = zoeClientMods[idx];
+      if (mod.name.includes('Zoom') && threeCamera) {
+        zoomActive = mod.enabled;
+        threeCamera.fov = zoomActive ? 32 : 70;
+        threeCamera.updateProjectionMatrix();
+      }
+      if (mod.name.includes('Keystrokes')) {
+        document.getElementById('hud-keystrokes-box').classList.toggle('hidden', !mod.enabled);
+      }
+      showToast(`${mod.name}: ${mod.enabled ? 'Enabled' : 'Disabled'}`);
+    }
+
+    // Live 3D Voxel World with Yellow/Gold/Black Sky (Three.js)
+    function init3DInGameWorld() {
+      if (threeSceneInitialized || typeof THREE === 'undefined') return;
+      threeSceneInitialized = true;
+
+      const container = document.getElementById('mc-3d-viewport');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b0a06);
+      scene.fog = new THREE.FogExp2(0x1f1907, 0.032);
+
+      threeCamera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 200);
+      threeCamera.position.set(0, 8, 16);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      // Yellow & Gold Ambient + Directional Lighting
+      const ambient = new THREE.AmbientLight(0xfde047, 0.85);
+      scene.add(ambient);
+      const dirLight = new THREE.DirectionalLight(0xfacc15, 1.35);
+      dirLight.position.set(15, 25, 10);
+      scene.add(dirLight);
+
+      // Voxel Terrain Blocks (Obsidian, Amber Gold & Neon Yellow Crystal)
+      const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+      const mats = [
+        new THREE.MeshLambertMaterial({ color: 0x111115 }), // Deep Obsidian block
+        new THREE.MeshLambertMaterial({ color: 0x854d0e }), // Dark Gold block
+        new THREE.MeshLambertMaterial({ color: 0xfacc15 })  // Glowing Yellow crystal
+      ];
+
+      for (let x = -12; x <= 12; x++) {
+        for (let z = -12; z <= 12; z++) {
+          const h = Math.floor(Math.sin(x * 0.35) * Math.cos(z * 0.35) * 2.5);
+          const mat = (Math.abs(x) + Math.abs(z)) % 7 === 0 ? mats[2] : (h > 0 ? mats[1] : mats[0]);
+          const cube = new THREE.Mesh(boxGeo, mat);
+          cube.position.set(x, h, z);
+          scene.add(cube);
+        }
+      }
+
+      // Floating Golden Yellow Sky Stars
+      const starGeo = new THREE.BufferGeometry();
+      const starVerts = [];
+      for (let i = 0; i < 450; i++) {
+        starVerts.push((Math.random() - 0.5) * 120, Math.random() * 50 + 5, (Math.random() - 0.5) * 120);
+      }
+      starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
+      const starMat = new THREE.PointsMaterial({ color: 0xfacc15, size: 0.45 });
+      scene.add(new THREE.Points(starGeo, starMat));
+
+      // Mouse Drag Camera Orbit (FreeLook Simulation)
+      let isDragging = false;
+      let prevX = 0;
+      let yaw = 0;
+      container.addEventListener('mousedown', (e) => { isDragging = true; prevX = e.clientX; });
+      window.addEventListener('mouseup', () => { isDragging = false; });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        yaw -= (e.clientX - prevX) * 0.006;
+        prevX = e.clientX;
+      });
+
+      // Keyboard C-Zoom & R-Shift HUD Toggle
+      window.addEventListener('keydown', (e) => {
+        if (document.getElementById('ingame-overlay').classList.contains('hidden')) return;
+        if (e.key.toLowerCase() === 'c') {
+          threeCamera.fov = 30;
+          threeCamera.updateProjectionMatrix();
+        }
+        if (e.key === 'Shift' && e.location === 2) {
+          toggleModMenuVisibility();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key.toLowerCase() === 'c' && !zoomActive) {
+          threeCamera.fov = 70;
+          threeCamera.updateProjectionMatrix();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (!threeCamera) return;
+        threeCamera.aspect = window.innerWidth / window.innerHeight;
+        threeCamera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      let angle = 0;
+      function animate() {
+        requestAnimationFrame(animate);
+        angle += 0.003;
+        const totalAngle = angle + yaw;
+        threeCamera.position.x = Math.sin(totalAngle) * 16;
+        threeCamera.position.z = Math.cos(totalAngle) * 16;
+        threeCamera.lookAt(0, 1.5, 0);
+        renderer.render(scene, threeCamera);
+      }
+      animate();
+    }
+
+    // Initialize UI
+    window.addEventListener('DOMContentLoaded', () => {
+      initParticles();
+      fetchModrinthProjects(true);
+      renderServers(all105Servers);
+      equipCape('Purple Neon Smile Cape', 'purple');
+    });
+  </script>
+</body>
+</html>
