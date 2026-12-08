@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZoeLauncher - Custom Minecraft Client & Launcher</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Inter', sans-serif;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 15% 20%, #ff1e7a 0%, #7a0936 30%, #1a0610 68%, #070306 100%);
+      color: #ffffff;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Pink, Red & Black Wallpaper Glow */
+    .bg-wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 80% 15%, rgba(239, 35, 60, 0.45) 0%, transparent 45%),
+        radial-gradient(circle at 20% 85%, rgba(255, 20, 147, 0.35) 0%, transparent 50%),
+        linear-gradient(135deg, #090408 0%, #240717 48%, #4d081d 80%, #0a0407 100%);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 6, 12, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #ff2a85, #e11d48);
+      border-radius: 999px;
+    }
+
+    /* Glassmorphic Pink-Red-Black Launcher Window */
+    .launcher-window {
+      background: linear-gradient(145deg, rgba(20, 8, 16, 0.88) 0%, rgba(12, 5, 10, 0.94) 55%, rgba(36, 8, 22, 0.9) 100%);
+      backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 60, 140, 0.28);
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.85), 0 0 40px rgba(255, 25, 115, 0.22);
+    }
+
+    /* Sidebar Styling */
+    .launcher-sidebar {
+      background: linear-gradient(180deg, rgba(13, 5, 10, 0.96) 0%, rgba(26, 7, 17, 0.96) 100%);
+      border-right: 1px solid rgba(255, 50, 120, 0.2);
+    }
+
+    /* Red Buttons (Kept Red as requested) */
+    .btn-red {
+      background: linear-gradient(180deg, #ef233c 0%, #d90429 100%);
+      box-shadow: 0 4px 16px rgba(225, 29, 72, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: all 0.16s ease;
+    }
+    .btn-red:hover {
+      background: linear-gradient(180deg, #ff334b 0%, #e11d48 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 22px rgba(239, 35, 60, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .btn-red:active {
+      transform: translateY(1px);
+    }
+
+    /* Active Sidebar Tab */
+    .nav-item.active {
+      background: linear-gradient(135deg, #ef233c 0%, #d90429 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 15px rgba(239, 35, 60, 0.5);
+    }
+    .nav-item:not(.active):hover {
+      background: rgba(255, 45, 130, 0.14);
+      color: #ff85b8;
+    }
+
+    /* Dark Pink/Black Cards */
+    .zoe-card {
+      background: linear-gradient(160deg, rgba(28, 10, 22, 0.85) 0%, rgba(14, 5, 11, 0.9) 100%);
+      border: 1px solid rgba(255, 65, 145, 0.22);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .zoe-card:hover {
+      border-color: rgba(255, 65, 145, 0.48);
+    }
+
+    /* Pixelated Rendering for Steve Head & Capes */
+    .pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Subtle Pulse for Live Status */
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(1.15); }
+    }
+    .status-dot {
+      animation: pulseGlow 2s infinite;
+    }
+
+    /* In-Game Minecraft Pink/Red/Black Sky Simulation */
+    .mc-ingame-bg {
+      background:
+        radial-gradient(circle at 50% 30%, rgba(255, 30, 120, 0.55) 0%, rgba(180, 10, 55, 0.45) 35%, rgba(15, 4, 12, 0.95) 85%),
+        repeating-linear-gradient(0deg, rgba(255, 60, 140, 0.06) 0px, rgba(255, 60, 140, 0.06) 2px, transparent 2px, transparent 24px),
+        repeating-linear-gradient(90deg, rgba(239, 35, 60, 0.06) 0px, rgba(239, 35, 60, 0.06) 2px, transparent 2px, transparent 24px),
+        #090307;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-2 sm:p-4 md:p-6">
+  <div class="bg-wallpaper"></div>
+
+  <!-- Toast Notification Box -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- MAIN ZOELAUNCHER WINDOW -->
+  <div class="launcher-window w-full max-w-[1180px] min-h-[680px] rounded-2xl flex flex-col md:flex-row overflow-hidden relative">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="launcher-sidebar w-full md:w-[82px] flex md:flex-col items-center justify-between px-3 py-2.5 md:py-4 shrink-0 z-20">
+      <!-- Top Cybernetic ZoeLauncher 'Z' Crest Logo -->
+      <div class="flex items-center gap-2 md:flex-col">
+        <button onclick="switchTab('play')" title="ZoeLauncher Home" class="w-12 h-12 rounded-xl bg-gradient-to-br from-pink-500 via-rose-600 to-black p-[1.5px] shadow-lg shadow-pink-600/35 hover:scale-105 transition-transform">
+          <div class="w-full h-full bg-[#0d050a] rounded-[10px] flex items-center justify-center relative overflow-hidden">
+            <!-- AI-Style Cybernetic Phoenix/Dragon 'Z' Emblem -->
+            <svg class="w-8 h-8" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="zoeCyberGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#ff2a85"/>
+                  <stop offset="50%" stop-color="#ef233c"/>
+                  <stop offset="100%" stop-color="#ff75b5"/>
+                </linearGradient>
+              </defs>
+              <!-- Outer Wing Blades -->
+              <path d="M8 14L22 10L16 22L8 14Z" fill="url(#zoeCyberGrad)" opacity="0.85"/>
+              <path d="M56 50L42 54L48 42L56 50Z" fill="url(#zoeCyberGrad)" opacity="0.85"/>
+              <!-- Core Sharp 'Z' Crest -->
+              <path d="M16 15H49L26 41H49L45 49H13L36 23H13L16 15Z" fill="url(#zoeCyberGrad)"/>
+              <!-- Cyber Core Accent -->
+              <polygon points="32,28 36,32 32,36 28,32" fill="#ffffff"/>
+            </svg>
+          </div>
+        </button>
+      </div>
+
+      <!-- Center Navigation Icons (Play, Mods, Cosmetics/Capes, Servers) -->
+      <nav class="flex md:flex-col items-center gap-1.5 sm:gap-2.5 my-0 md:my-auto">
+        <button id="nav-play" onclick="switchTab('play')" class="nav-item active w-14 h-14 rounded-xl flex flex-col items-center justify-center gap-1 text-gray-300 transition-all">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9"/>
+            <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/>
+          </svg>
+          <span class="text-[10px] font-extrabold tracking-wider uppercase">Play</span>
+        </button>
+
+        <button id="nav-mods" onclick="switchTab('mods')" class="nav-item w-14 h-14 rounded-xl flex flex-col items-center justify-center gap-1 text-gray-400 transition-all">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <path d="M17.5 14v7M14 17.5h7" stroke-linecap="round"/>
+          </svg>
+          <span class="text-[10px] font-bold tracking-wider uppercase">Mods</span>
+        </button>
+
+        <button id="nav-cosmetics" onclick="switchTab('cosmetics')" class="nav-item w-14 h-14 rounded-xl flex flex-col items-center justify-center gap-1 text-gray-400 transition-all relative">
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-pink-500"></span>
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.47a1 1 0 00.99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.47a2 2 0 00-1.34-2.23z"/>
+          </svg>
+          <span class="text-[10px] font-bold tracking-wider uppercase">Capes</span>
+        </button>
+
+        <button id="nav-servers" onclick="switchTab('servers')" class="nav-item w-14 h-14 rounded-xl flex flex-col items-center justify-center gap-1 text-gray-400 transition-all">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="6" rx="1.5"/>
+            <rect x="2" y="13" width="20" height="6" rx="1.5"/>
+            <circle cx="6" cy="6" r="1" fill="currentColor"/>
+            <circle cx="6" cy="16" r="1" fill="currentColor"/>
+          </svg>
+          <span class="text-[10px] font-bold tracking-wider uppercase">Servers</span>
+        </button>
+      </nav>
+
+      <!-- Bottom Account & Settings Icons -->
+      <div class="flex md:flex-col items-center gap-2">
+        <button onclick="openAccountModal()" title="Manage Account (Steve)" class="w-11 h-11 rounded-xl flex items-center justify-center text-gray-400 hover:text-pink-300 hover:bg-pink-500/15 transition-all">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </button>
+        <button id="nav-settings" onclick="switchTab('settings')" title="Settings & Crack Mode" class="nav-item w-11 h-11 rounded-xl flex items-center justify-center text-gray-400 transition-all">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN CONTAINER -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- TOP HEADER BAR -->
+      <header class="h-16 px-5 border-b border-pink-500/20 flex items-center justify-between gap-3 bg-black/30">
+        <!-- Launcher Name: ZoeLauncher -->
+        <div class="flex items-center gap-3">
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight bg-gradient-to-r from-white via-pink-200 to-rose-400 bg-clip-text text-transparent">
+            ZoeLauncher
+          </h1>
+          <span id="crack-header-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-pink-500/20 text-pink-300 border border-pink-500/35">
+            <span class="w-1.5 h-1.5 rounded-full bg-pink-400 status-dot"></span>
+            CRACKED ENABLED
+          </span>
+        </div>
+
+        <!-- Right Controls: Social Icons, Steve + Add Account, Window Controls -->
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <!-- Social Circles -->
+          <div class="hidden lg:flex items-center gap-2">
+            <button onclick="showToast('Joined ZoeLauncher Discord!')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-pink-500/25 flex items-center justify-center text-gray-200 transition-colors" title="Discord">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028z"/></svg>
+            </button>
+            <button onclick="switchTab('cosmetics')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-pink-500/25 flex items-center justify-center text-gray-200 transition-colors" title="Free Capes & Store">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+            </button>
+          </div>
+
+          <!-- Steve Head + "Add Account" Pill -->
+          <button onclick="openAccountModal()" class="flex items-center gap-2.5 bg-white/10 hover:bg-pink-500/20 border border-pink-400/25 px-3 py-1.5 rounded-xl transition-all group">
+            <!-- Pixel-Accurate Minecraft Steve Head SVG -->
+            <svg class="w-7 h-7 rounded-md shadow-sm pixelated shrink-0" viewBox="0 0 8 8" shape-rendering="crispEdges">
+              <!-- Hair -->
+              <rect x="0" y="0" width="8" height="2" fill="#2b1e16"/>
+              <rect x="0" y="2" width="1" height="1" fill="#2b1e16"/>
+              <rect x="7" y="2" width="1" height="1" fill="#2b1e16"/>
+              <!-- Skin -->
+              <rect x="1" y="2" width="6" height="6" fill="#b88463"/>
+              <rect x="0" y="3" width="1" height="5" fill="#b88463"/>
+              <rect x="7" y="3" width="1" height="5" fill="#b88463"/>
+              <!-- Eyes (White + Indigo Pupils) -->
+              <rect x="1" y="4" width="1" height="1" fill="#ffffff"/>
+              <rect x="2" y="4" width="1" height="1" fill="#493c8a"/>
+              <rect x="5" y="4" width="1" height="1" fill="#493c8a"/>
+              <rect x="6" y="4" width="1" height="1" fill="#ffffff"/>
+              <!-- Nose -->
+              <rect x="3" y="5" width="2" height="1" fill="#9a6448"/>
+              <!-- Beard / Mouth -->
+              <rect x="2" y="6" width="1" height="2" fill="#4c2c1b"/>
+              <rect x="5" y="6" width="1" height="2" fill="#4c2c1b"/>
+              <rect x="3" y="7" width="2" height="1" fill="#4c2c1b"/>
+            </svg>
+            <div class="text-left">
+              <div id="header-account-name" class="text-xs sm:text-sm font-bold text-white leading-none group-hover:text-pink-200">Add Account</div>
+              <div id="header-account-sub" class="text-[10px] text-pink-300/80 font-medium mt-0.5">Steve • Offline/Crack</div>
+            </div>
+          </button>
+
+          <!-- Minimize / Close Window Decorative Buttons -->
+          <div class="hidden sm:flex items-center gap-1.5 ml-1">
+            <button onclick="showToast('ZoeLauncher minimized to tray')" class="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-gray-300 text-xs font-bold">—</button>
+            <button onclick="showToast('Click Launch Fabric to test ZoeClient!')" class="w-7 h-7 rounded-full bg-white/10 hover:bg-red-600 flex items-center justify-center text-gray-300 hover:text-white text-xs font-bold">✕</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTENT BODY -->
+      <main class="flex-1 p-4 sm:p-6 overflow-y-auto">
+
+        <!-- ==================== TAB 1: PLAY (HOME) ==================== -->
+        <section id="tab-play" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left Column (Version Selector, Launch Fabric, Partner Servers) -->
+          <div class="lg:col-span-7 flex flex-col gap-4">
+
+            <!-- Version & Launch Box -->
+            <div class="zoe-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+              <!-- Version Dropdown Trigger -->
+              <div class="relative">
+                <button id="version-btn" onclick="toggleVersionDropdown()" class="w-full h-11 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-pink-400/20 flex items-center justify-between text-base font-extrabold tracking-wide text-white transition-all">
+                  <span class="w-5"></span>
+                  <span id="selected-version-text">1.19.2</span>
+                  <svg class="w-4 h-4 text-pink-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+
+                <!-- Version Dropdown Menu -->
+                <div id="version-dropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-[#120b14] border border-pink-500/35 rounded-xl shadow-2xl overflow-hidden z-30">
+                  <div class="p-2 border-b border-white/10 text-[11px] font-bold uppercase tracking-wider text-pink-300/80 flex justify-between">
+                    <span>Select Minecraft Version</span>
+                    <span class="text-red-400">ZoeClient Mod Auto-Injected</span>
+                  </div>
+                  <div class="max-h-48 overflow-y-auto divide-y divide-white/5">
+                    <button onclick="selectVersion('1.21.4', 'Fabric + ZoeMod')" class="w-full px-4 py-2.5 text-left hover:bg-pink-500/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.21.4 <span class="text-xs text-gray-400 ml-1">(Latest)</span></span>
+                      <span class="text-xs text-pink-400 font-bold">Fabric + ZoeMod</span>
+                    </button>
+                    <button onclick="selectVersion('1.21.1', 'Fabric + ZoeMod')" class="w-full px-4 py-2.5 text-left hover:bg-pink-500/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.21.1 <span class="text-xs text-gray-400 ml-1">(Crystal PvP)</span></span>
+                      <span class="text-xs text-pink-400 font-bold">Fabric + ZoeMod</span>
+                    </button>
+                    <button onclick="selectVersion('1.20.4', 'Fabric + ZoeMod')" class="w-full px-4 py-2.5 text-left hover:bg-pink-500/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.20.4 <span class="text-xs text-gray-400 ml-1">(Popular)</span></span>
+                      <span class="text-xs text-pink-400 font-bold">Fabric + ZoeMod</span>
+                    </button>
+                    <button onclick="selectVersion('1.20.1', 'Fabric + ZoeMod')" class="w-full px-4 py-2.5 text-left hover:bg-pink-500/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.20.1 <span class="text-xs text-gray-400 ml-1">(Modded)</span></span>
+                      <span class="text-xs text-pink-400 font-bold">Fabric + ZoeMod</span>
+                    </button>
+                    <button onclick="selectVersion('1.19.2', 'Fabric + ZoeMod')" class="w-full px-4 py-2.5 text-left bg-pink-500/10 hover:bg-pink-500/20 flex items-center justify-between text-sm font-bold text-white">
+                      <span>1.19.2 <span class="text-xs text-pink-300 ml-1">(Recommended)</span></span>
+                      <span class="text-xs text-red-400 font-extrabold">Active ✓</span>
+                    </button>
+                    <button onclick="selectVersion('1.18.2', 'Fabric + ZoeMod')" class="w-full px-4 py-2.5 text-left hover:bg-pink-500/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.18.2</span>
+                      <span class="text-xs text-pink-400 font-bold">Fabric + ZoeMod</span>
+                    </button>
+                    <button onclick="selectVersion('1.16.5', 'Fabric + ZoeMod')" class="w-full px-4 py-2.5 text-left hover:bg-pink-500/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.16.5 <span class="text-xs text-gray-400 ml-1">(Speedrun / SMP)</span></span>
+                      <span class="text-xs text-pink-400 font-bold">Fabric + ZoeMod</span>
+                    </button>
+                    <button onclick="selectVersion('1.8.9', 'Forge + ZoeMod')" class="w-full px-4 py-2.5 text-left hover:bg-pink-500/15 flex items-center justify-between text-sm font-semibold">
+                      <span>1.8.9 <span class="text-xs text-gray-400 ml-1">(Bedwars / PvP)</span></span>
+                      <span class="text-xs text-pink-400 font-bold">Forge + ZoeMod</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Launch Fabric Row (Red Button) -->
+              <div class="flex items-stretch gap-2.5">
+                <button onclick="switchTab('mods')" title="Fabric Loader & ZoeClient Mods" class="w-13 px-3.5 rounded-xl bg-[#2a151d] hover:bg-[#3a1c28] border border-pink-400/25 flex items-center justify-center shrink-0 transition-colors">
+                  <!-- Fabric Scroll Icon -->
+                  <svg class="w-6 h-6 text-amber-200" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M19 3H7a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2zm-1 14H8v-2h10v2zm0-4H8v-2h10v2zm0-4H8V7h10v2z"/>
+                  </svg>
+                </button>
+                <button onclick="launchMinecraft()" class="btn-red flex-1 h-12 rounded-xl font-extrabold text-base sm:text-lg tracking-wide text-white flex items-center justify-center gap-2.5">
+                  <span>Launch Fabric</span>
+                  <span class="text-[11px] font-bold bg-black/30 px-2 py-0.5 rounded-md uppercase tracking-wider">+ ZoeMod</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Performance Recommendation Text (Exact Feather-style caption) -->
+            <p class="text-center text-xs sm:text-[13px] text-gray-200/90 leading-relaxed px-2">
+              We recommend using <span class="font-bold text-pink-300">Sodium, Lithium, Starlight and EntityCulling</span> for the best performance and compatibility. Links available in
+              <button onclick="switchTab('mods')" class="underline text-pink-300 hover:text-white font-semibold">"Browse Mods"</button>, not compatible w/ Optifine.
+            </p>
+
+            <!-- Partner Servers Card -->
+            <div class="zoe-card rounded-2xl p-4 sm:p-5 flex-1">
+              <div class="flex items-center justify-between mb-3.5">
+                <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight">Partner Servers</h2>
+                <button onclick="switchTab('servers')" class="text-xs font-bold text-pink-300 hover:text-pink-200 underline">
+                  View 100+ Servers →
+                </button>
+              </div>
+
+              <div class="space-y-3">
+                <!-- Server 1: Sharpness -->
+                <div class="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <!-- Sharpness Official-Style Sword & Starburst Emblem -->
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-900 to-cyan-950 border border-cyan-400/35 flex items-center justify-center shrink-0 shadow-md">
+                      <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none">
+                        <circle cx="16" cy="16" r="11" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
+                        <path d="M22 10L12 20M19 9L23 13M10 18L14 22L10 24L8 22L10 18Z" stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </div>
+                    <div class="truncate">
+                      <div class="text-sm font-bold text-white truncate">Sharpness</div>
+                      <div class="text-xs text-gray-400 font-mono">sharpness.gg • 1,420/2,500</div>
+                    </div>
+                  </div>
+                  <button onclick="connectToServer('Sharpness', 'sharpness.gg')" class="btn-red px-5 py-2 rounded-lg text-xs sm:text-sm font-bold text-white shrink-0">
+                    Connect
+                  </button>
+                </div>
+
+                <!-- Server 2: PvPLegacy -->
+                <div class="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <!-- PvPLegacy Official-Style Shield & Crossed Blades Emblem -->
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-zinc-900 via-slate-800 to-zinc-950 border border-amber-400/40 flex items-center justify-center shrink-0 shadow-md">
+                      <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none">
+                        <path d="M16 4L26 8V16C26 22.5 21.5 26.8 16 28.5C10.5 26.8 6 22.5 6 16V8L16 4Z" fill="#1e293b" stroke="#fbbf24" stroke-width="1.8"/>
+                        <text x="16" y="19.5" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="900" font-family="Inter, sans-serif">PVP</text>
+                      </svg>
+                    </div>
+                    <div class="truncate">
+                      <div class="text-sm font-bold text-white truncate">PvPLegacy</div>
+                      <div class="text-xs text-gray-400 font-mono">play.pvplegacy.net • 842/1,500</div>
+                    </div>
+                  </div>
+                  <button onclick="connectToServer('PvPLegacy', 'play.pvplegacy.net')" class="btn-red px-5 py-2 rounded-lg text-xs sm:text-sm font-bold text-white shrink-0">
+                    Connect
+                  </button>
+                </div>
+
+                <!-- Server 3: Hypixel Network -->
+                <div class="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <!-- Hypixel Official-Style Golden 'H' Crest -->
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-950 via-yellow-900 to-stone-950 border border-amber-400/45 flex items-center justify-center shrink-0 shadow-md">
+                      <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none">
+                        <path d="M8 6H13V13H19V6H24V26H19V18H13V26H8V6Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1"/>
+                      </svg>
+                    </div>
+                    <div class="truncate">
+                      <div class="text-sm font-bold text-white truncate">Hypixel Network</div>
+                      <div class="text-xs text-gray-400 font-mono">mc.hypixel.net • 48,910/200,000</div>
+                    </div>
+                  </div>
+                  <button onclick="connectToServer('Hypixel Network', 'mc.hypixel.net')" class="btn-red px-5 py-2 rounded-lg text-xs sm:text-sm font-bold text-white shrink-0">
+                    Connect
+                  </button>
+                </div>
+
+                <!-- Server 4: Minemen Club -->
+                <div class="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <!-- Minemen Club Official-Style Crimson/White 'MMC' Emblem -->
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-950 via-red-900 to-neutral-950 border border-rose-500/45 flex items-center justify-center shrink-0 shadow-md">
+                      <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none">
+                        <rect x="4" y="4" width="24" height="24" rx="5" stroke="#fb7185" stroke-width="1.6"/>
+                        <path d="M8 22V10L16 17L24 10V22" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </div>
+                    <div class="truncate">
+                      <div class="text-sm font-bold text-white truncate">Minemen Club</div>
+                      <div class="text-xs text-gray-400 font-mono">minemen.club • 2,315/5,000</div>
+                    </div>
+                  </div>
+                  <button onclick="connectToServer('Minemen Club', 'minemen.club')" class="btn-red px-5 py-2 rounded-lg text-xs sm:text-sm font-bold text-white shrink-0">
+                    Connect
+                  </button>
+                </div>
+
+                <!-- Server 5: DonutSMP -->
+                <div class="flex items-center justify-between gap-3 p-2 rounded-xl hover:bg-white/5 transition-colors">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <!-- DonutSMP Official-Style Pink Glazed Donut Emblem -->
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-pink-950 via-fuchsia-900 to-zinc-950 border border-pink-400/45 flex items-center justify-center shrink-0 shadow-md">
+                      <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none">
+                        <circle cx="16" cy="16" r="10" fill="#f472b6" stroke="#fbcfe8" stroke-width="1.5"/>
+                        <circle cx="16" cy="16" r="3.5" fill="#18181b"/>
+                        <circle cx="12" cy="11" r="1" fill="#ffffff"/>
+                        <circle cx="20" cy="12" r="1" fill="#fde047"/>
+                        <circle cx="20" cy="20" r="1" fill="#38bdf8"/>
+                        <circle cx="11" cy="19" r="1" fill="#fb7185"/>
+                      </svg>
+                    </div>
+                    <div class="truncate">
+                      <div class="text-sm font-bold text-white truncate">DonutSMP</div>
+                      <div class="text-xs text-gray-400 font-mono">donutsmp.net • 6,412/10,000</div>
+                    </div>
+                  </div>
+                  <button onclick="connectToServer('DonutSMP', 'donutsmp.net')" class="btn-red px-5 py-2 rounded-lg text-xs sm:text-sm font-bold text-white shrink-0">
+                    Connect
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column (PETS NOW AVAILABLE + FREE CUSTOM CAPES SHOWCASE) -->
+          <div class="lg:col-span-5 flex flex-col gap-4">
+            <!-- PETS NOW AVAILABLE Card (Kept as requested) -->
+            <div class="zoe-card rounded-2xl overflow-hidden flex flex-col">
+              <!-- Banner Graphic -->
+              <div class="relative h-44 bg-gradient-to-br from-[#2a0819] via-[#13050d] to-[#3d0a1e] p-4 flex flex-col items-center justify-center text-center border-b border-pink-500/20">
+                <span class="absolute top-2.5 right-3 text-[10px] font-semibold text-gray-300/75">zoelauncher.gg/discord</span>
+                <h3 class="text-xl sm:text-2xl font-black tracking-wide text-white drop-shadow">PETS NOW AVAILABLE!</h3>
+                <p class="text-[11px] text-pink-200/90 mt-0.5">Available now at <span class="underline">store.zoelauncher.gg</span>!</p>
+
+                <!-- Voxel Style Pets Illustration -->
+                <div class="flex items-end justify-center gap-5 mt-3">
+                  <!-- Angel Pet -->
+                  <div class="flex flex-col items-center">
+                    <div class="w-6 h-1.5 rounded-full border-2 border-yellow-300 mb-1"></div>
+                    <div class="w-11 h-11 bg-white rounded-md shadow-lg relative flex items-center justify-center border border-gray-300">
+                      <div class="w-1.5 h-2.5 bg-black rounded-sm mr-2"></div>
+                      <div class="w-1.5 h-2.5 bg-black rounded-sm"></div>
+                    </div>
+                  </div>
+                  <!-- Red Devil Pet -->
+                  <div class="flex flex-col items-center">
+                    <div class="w-11 h-11 bg-red-600 rounded-md shadow-lg relative flex items-center justify-center border border-red-400">
+                      <div class="w-1.5 h-2.5 bg-black rounded-sm mr-2"></div>
+                      <div class="w-1.5 h-2.5 bg-black rounded-sm"></div>
+                    </div>
+                  </div>
+                  <!-- Fox Pet -->
+                  <div class="flex flex-col items-center">
+                    <div class="w-11 h-11 bg-orange-500 rounded-md shadow-lg relative flex items-center justify-center border border-orange-300">
+                      <div class="w-1.5 h-2 bg-black rounded-sm mr-2"></div>
+                      <div class="w-1.5 h-2 bg-black rounded-sm"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Post Text & Red View Post Button -->
+              <div class="p-4 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-sm text-white">Pets Now Available!</span>
+                  <span class="text-xs text-gray-400">07/23/2026</span>
+                </div>
+                <p class="text-xs text-gray-300 leading-relaxed">
+                  Pets Now Available! Companion pets & free client-side capes are live inside ZoeLauncher! Equip your custom cape in the Cosmetics tab.
+                </p>
+                <div class="flex justify-end mt-1">
+                  <button onclick="switchTab('cosmetics')" class="btn-red px-4 py-1.5 rounded-lg text-xs font-bold text-white">
+                    View Post
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- FREE CUSTOM CAPES CARD (All 4 Uploaded Capes Preview) -->
+            <div class="zoe-card rounded-2xl overflow-hidden flex-1 flex flex-col justify-between">
+              <div class="p-4 bg-gradient-to-br from-[#2b091c] via-[#12060d] to-[#3b0719] flex flex-col items-center text-center">
+                <span class="text-[10px] font-bold uppercase tracking-widest text-pink-400">ZoeLauncher Exclusive • 100% FREE</span>
+                <h3 class="text-lg font-black text-white mt-0.5">4 CUSTOM CAPES UNLOCKED</h3>
+                <p class="text-[11px] text-gray-300 mt-0.5">Client-side only — other ZoeLauncher players won't see your cape!</p>
+
+                <!-- Mini Previews of All 4 Capes -->
+                <div class="mt-3.5 grid grid-cols-4 gap-2.5 w-full max-w-[300px]">
+                  <!-- Cape 1: Purple Smile -->
+                  <button onclick="equipCape('Purple Neon Smile Cape')" class="group flex flex-col items-center gap-1">
+                    <svg class="w-11 h-16 rounded border border-purple-500/60 shadow-md group-hover:scale-105 transition-transform pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                      <rect width="10" height="16" fill="#050507"/>
+                      <rect x="0" y="5" width="1" height="1" fill="#8b00ff"/>
+                      <rect x="9" y="5" width="1" height="1" fill="#8b00ff"/>
+                      <rect x="1" y="8" width="1" height="5" fill="#8b00ff"/>
+                      <rect x="8" y="8" width="1" height="5" fill="#8b00ff"/>
+                      <rect x="1" y="12" width="8" height="1" fill="#8b00ff"/>
+                    </svg>
+                    <span class="text-[9px] font-bold text-purple-300 truncate w-full">Neon Smile</span>
+                  </button>
+
+                  <!-- Cape 2: Cyan Ice Lattice -->
+                  <button onclick="equipCape('Cyan Frost Lattice Cape')" class="group flex flex-col items-center gap-1">
+                    <svg class="w-11 h-16 rounded border border-cyan-300/60 shadow-md group-hover:scale-105 transition-transform pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                      <rect width="10" height="16" fill="#7c8587"/>
+                      <rect x="4" y="4" width="2" height="1" fill="#bdeeff"/>
+                      <rect x="2" y="5" width="1" height="6" fill="#ffffff"/>
+                      <rect x="7" y="5" width="1" height="6" fill="#ffffff"/>
+                      <rect x="1" y="6" width="8" height="1" fill="#d9f7ff"/>
+                      <rect x="4" y="7" width="2" height="2" fill="#ffffff"/>
+                      <rect x="1" y="9" width="8" height="1" fill="#d9f7ff"/>
+                      <rect x="4" y="11" width="2" height="1" fill="#bdeeff"/>
+                    </svg>
+                    <span class="text-[9px] font-bold text-cyan-200 truncate w-full">Frost Grid</span>
+                  </button>
+
+                  <!-- Cape 3: Red & Gold Migration -->
+                  <button onclick="equipCape('Crimson Gold Migration Cape')" class="group flex flex-col items-center gap-1">
+                    <svg class="w-11 h-16 rounded border border-amber-400/60 shadow-md group-hover:scale-105 transition-transform pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                      <rect width="10" height="16" fill="#b30000"/>
+                      <rect x="1" y="1" width="1" height="1" fill="#ffcc00"/>
+                      <rect x="8" y="1" width="1" height="1" fill="#ffcc00"/>
+                      <rect x="2" y="2" width="6" height="1" fill="#ffcc00"/>
+                      <rect x="4" y="10" width="2" height="1" fill="#ffcc00"/>
+                      <rect x="2" y="11" width="2" height="1" fill="#ffcc00"/>
+                      <rect x="6" y="11" width="2" height="1" fill="#ffcc00"/>
+                      <rect x="0" y="15" width="10" height="1" fill="#ffcc00"/>
+                    </svg>
+                    <span class="text-[9px] font-bold text-amber-300 truncate w-full">Migration</span>
+                  </button>
+
+                  <!-- Cape 4: Black & White Skull -->
+                  <button onclick="equipCape('Monochrome Skull Cape')" class="group flex flex-col items-center gap-1">
+                    <svg class="w-11 h-16 rounded border border-white/50 shadow-md group-hover:scale-105 transition-transform pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                      <rect width="10" height="16" fill="#ffffff"/>
+                      <rect x="0" y="0" width="10" height="5" fill="#08080a"/>
+                      <rect x="0" y="5" width="1" height="1" fill="#08080a"/>
+                      <rect x="9" y="5" width="1" height="1" fill="#08080a"/>
+                      <rect x="3" y="5" width="4" height="5" fill="#08080a"/>
+                      <rect x="1" y="9" width="8" height="1" fill="#08080a"/>
+                    </svg>
+                    <span class="text-[9px] font-bold text-gray-200 truncate w-full">B&W Crest</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="px-4 py-3 bg-black/40 border-t border-pink-500/15 flex items-center justify-between">
+                <span id="equipped-cape-status" class="text-xs font-bold text-pink-300">Equipped: Purple Neon Smile Cape</span>
+                <button onclick="switchTab('cosmetics')" class="btn-red px-3.5 py-1.5 rounded-lg text-xs font-bold text-white">
+                  Customize
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: MODS & MODPACKS BROWSER ==================== -->
+        <section id="tab-mods" class="hidden flex-col gap-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-black text-white">Browse Mods & Modpacks</h2>
+              <p class="text-xs text-pink-200/80">Auto-configured for Minecraft <span class="font-bold">1.19.2</span> with ZoeClient HUD built-in.</p>
+            </div>
+            <!-- Sub-toggle: Browse Mods vs Browse Modpacks -->
+            <div class="flex items-center gap-2 bg-black/50 p-1 rounded-xl border border-pink-500/25">
+              <button id="subtab-mods" onclick="switchModSubtab('mods')" class="px-4 py-1.5 rounded-lg text-xs font-extrabold btn-red text-white">Browse Mods</button>
+              <button id="subtab-modpacks" onclick="switchModSubtab('modpacks')" class="px-4 py-1.5 rounded-lg text-xs font-bold text-gray-300 hover:text-white">Browse Modpacks</button>
+            </div>
+          </div>
+
+          <!-- Search Input -->
+          <div class="relative">
+            <input id="mod-search-input" oninput="filterMods()" type="text" placeholder="Search Sodium, Lithium, EntityCulling, ZoeClient PvP Pack..." class="w-full h-11 pl-4 pr-10 rounded-xl bg-black/50 border border-pink-500/30 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-pink-400" />
+          </div>
+
+          <!-- Mods Grid -->
+          <div id="mods-list-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        </section>
+
+        <!-- ==================== TAB 3: COSMETICS & ALL 4 FREE CAPES ==================== -->
+        <section id="tab-cosmetics" class="hidden flex-col gap-5">
+          <div class="zoe-card rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-4 border-pink-500/40">
+            <div>
+              <span class="px-2.5 py-1 rounded-md text-[11px] font-black uppercase bg-pink-500/20 text-pink-300 border border-pink-500/40">Free For All Players</span>
+              <h2 class="text-2xl font-black text-white mt-2">Custom Pixel Capes Collection</h2>
+              <p class="text-xs sm:text-sm text-gray-300 mt-1 max-w-xl">
+                Every user gets all 4 custom pixel-art capes completely <span class="text-pink-300 font-bold">FREE</span>! Equipped capes render locally on your client and stay hidden from other ZoeLauncher players.
+              </p>
+            </div>
+
+            <!-- Stealth Privacy Switch -->
+            <div class="bg-black/50 p-3.5 rounded-xl border border-pink-500/25 flex items-center gap-3 shrink-0">
+              <div>
+                <div class="text-xs font-extrabold text-white">Hide Cape From Other Users</div>
+                <div class="text-[11px] text-pink-300">Client-Side Stealth Active</div>
+              </div>
+              <input id="cape-stealth-toggle" type="checkbox" checked onchange="toggleCapeStealth()" class="w-5 h-5 accent-pink-500 cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- All 4 Uploaded Capes Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+            <!-- Cape 1: Purple Neon Smile -->
+            <div class="zoe-card rounded-2xl p-4 flex flex-col items-center text-center gap-3">
+              <div class="p-3 bg-black/60 rounded-xl border border-purple-500/40 shadow-lg">
+                <svg class="w-24 h-36 rounded pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                  <rect width="10" height="16" fill="#040406"/>
+                  <!-- Side purple pixels -->
+                  <rect x="0" y="5" width="1" height="1" fill="#8b00ff"/>
+                  <rect x="9" y="5" width="1" height="1" fill="#8b00ff"/>
+                  <!-- Purple U Smile -->
+                  <rect x="1" y="8" width="1" height="5" fill="#8b00ff"/>
+                  <rect x="8" y="8" width="1" height="5" fill="#8b00ff"/>
+                  <rect x="1" y="12" width="8" height="1" fill="#8b00ff"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-white text-sm">Purple Neon Smile Cape</h3>
+                <span class="text-xs font-bold text-emerald-400">FREE • Unlocked</span>
+              </div>
+              <button onclick="equipCape('Purple Neon Smile Cape')" class="btn-red w-full py-2 rounded-xl text-xs font-extrabold text-white">
+                Equip Free Cape
+              </button>
+            </div>
+
+            <!-- Cape 2: Cyan Ice Lattice -->
+            <div class="zoe-card rounded-2xl p-4 flex flex-col items-center text-center gap-3">
+              <div class="p-3 bg-black/60 rounded-xl border border-cyan-300/40 shadow-lg">
+                <svg class="w-24 h-36 rounded pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                  <rect width="10" height="16" fill="#7c8587"/>
+                  <!-- Top edge -->
+                  <rect x="0" y="0" width="2" height="1" fill="#ffffff"/>
+                  <rect x="3" y="0" width="4" height="1" fill="#e6faff"/>
+                  <rect x="8" y="0" width="2" height="1" fill="#ffffff"/>
+                  <rect x="0" y="1" width="3" height="1" fill="#bdeeff"/>
+                  <rect x="4" y="1" width="2" height="1" fill="#ffffff"/>
+                  <rect x="7" y="1" width="3" height="1" fill="#bdeeff"/>
+                  <rect x="1" y="2" width="1" height="1" fill="#d9f7ff"/>
+                  <rect x="4" y="2" width="2" height="1" fill="#bdeeff"/>
+                  <rect x="8" y="2" width="1" height="1" fill="#d9f7ff"/>
+                  <!-- Center Ice Hash Lattice -->
+                  <rect x="4" y="4" width="2" height="1" fill="#bdeeff"/>
+                  <rect x="4" y="5" width="2" height="1" fill="#e6faff"/>
+                  <rect x="2" y="5" width="1" height="6" fill="#ffffff"/>
+                  <rect x="7" y="5" width="1" height="6" fill="#ffffff"/>
+                  <rect x="1" y="6" width="8" height="1" fill="#d9f7ff"/>
+                  <rect x="4" y="7" width="2" height="2" fill="#ffffff"/>
+                  <rect x="1" y="9" width="8" height="1" fill="#d9f7ff"/>
+                  <rect x="4" y="10" width="2" height="1" fill="#e6faff"/>
+                  <rect x="4" y="11" width="2" height="1" fill="#bdeeff"/>
+                  <!-- Bottom edge -->
+                  <rect x="1" y="13" width="1" height="1" fill="#d9f7ff"/>
+                  <rect x="4" y="13" width="2" height="1" fill="#bdeeff"/>
+                  <rect x="8" y="13" width="1" height="1" fill="#d9f7ff"/>
+                  <rect x="0" y="14" width="3" height="1" fill="#bdeeff"/>
+                  <rect x="4" y="14" width="2" height="1" fill="#ffffff"/>
+                  <rect x="7" y="14" width="3" height="1" fill="#bdeeff"/>
+                  <rect x="0" y="15" width="2" height="1" fill="#ffffff"/>
+                  <rect x="3" y="15" width="4" height="1" fill="#e6faff"/>
+                  <rect x="8" y="15" width="2" height="1" fill="#ffffff"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-white text-sm">Cyan Frost Lattice Cape</h3>
+                <span class="text-xs font-bold text-emerald-400">FREE • Unlocked</span>
+              </div>
+              <button onclick="equipCape('Cyan Frost Lattice Cape')" class="btn-red w-full py-2 rounded-xl text-xs font-extrabold text-white">
+                Equip Free Cape
+              </button>
+            </div>
+
+            <!-- Cape 3: Crimson & Gold Migration Cape -->
+            <div class="zoe-card rounded-2xl p-4 flex flex-col items-center text-center gap-3">
+              <div class="p-3 bg-black/60 rounded-xl border border-amber-400/40 shadow-lg">
+                <svg class="w-24 h-36 rounded pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                  <rect width="10" height="16" fill="#b30000"/>
+                  <!-- Dark Crimson Shading -->
+                  <rect x="3" y="0" width="4" height="2" fill="#800000"/>
+                  <rect x="2" y="3" width="6" height="1" fill="#800000"/>
+                  <rect x="4" y="4" width="2" height="1" fill="#800000"/>
+                  <rect x="0" y="5" width="1" height="4" fill="#800000"/>
+                  <rect x="9" y="5" width="1" height="4" fill="#800000"/>
+                  <rect x="2" y="12" width="2" height="3" fill="#800000"/>
+                  <rect x="5" y="11" width="1" height="4" fill="#800000"/>
+                  <!-- Gold Crown Trim -->
+                  <rect x="0" y="0" width="1" height="1" fill="#ffcc00"/>
+                  <rect x="9" y="0" width="1" height="1" fill="#ffcc00"/>
+                  <rect x="1" y="1" width="1" height="1" fill="#ffcc00"/>
+                  <rect x="8" y="1" width="1" height="1" fill="#ffcc00"/>
+                  <rect x="2" y="2" width="6" height="1" fill="#ffcc00"/>
+                  <!-- Gold Lower Crest & Hem -->
+                  <rect x="4" y="10" width="2" height="1" fill="#ffcc00"/>
+                  <rect x="2" y="11" width="2" height="1" fill="#ffcc00"/>
+                  <rect x="6" y="11" width="2" height="1" fill="#ffcc00"/>
+                  <rect x="0" y="15" width="10" height="1" fill="#ffcc00"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-white text-sm">Crimson Gold Migration Cape</h3>
+                <span class="text-xs font-bold text-emerald-400">FREE • Unlocked</span>
+              </div>
+              <button onclick="equipCape('Crimson Gold Migration Cape')" class="btn-red w-full py-2 rounded-xl text-xs font-extrabold text-white">
+                Equip Free Cape
+              </button>
+            </div>
+
+            <!-- Cape 4: Black & White Monochrome Skull Crest -->
+            <div class="zoe-card rounded-2xl p-4 flex flex-col items-center text-center gap-3">
+              <div class="p-3 bg-black/60 rounded-xl border border-white/40 shadow-lg">
+                <svg class="w-24 h-36 rounded pixelated" viewBox="0 0 10 16" shape-rendering="crispEdges">
+                  <rect width="10" height="16" fill="#ffffff"/>
+                  <!-- Top Black Hood -->
+                  <rect x="0" y="0" width="10" height="5" fill="#050507"/>
+                  <rect x="0" y="5" width="1" height="1" fill="#050507"/>
+                  <rect x="9" y="5" width="1" height="1" fill="#050507"/>
+                  <!-- Center Skull Emblem -->
+                  <rect x="4" y="5" width="2" height="5" fill="#050507"/>
+                  <rect x="3" y="6" width="1" height="1" fill="#050507"/>
+                  <rect x="6" y="6" width="1" height="1" fill="#050507"/>
+                  <rect x="3" y="8" width="1" height="2" fill="#4b4b52"/>
+                  <rect x="6" y="8" width="1" height="2" fill="#4b4b52"/>
+                  <rect x="2" y="9" width="1" height="1" fill="#050507"/>
+                  <rect x="7" y="9" width="1" height="1" fill="#050507"/>
+                  <rect x="1" y="10" width="8" height="1" fill="#050507"/>
+                  <!-- Side & Bottom Accents -->
+                  <rect x="0" y="12" width="1" height="1" fill="#050507"/>
+                  <rect x="9" y="12" width="1" height="1" fill="#050507"/>
+                  <rect x="1" y="15" width="2" height="1" fill="#050507"/>
+                  <rect x="7" y="15" width="2" height="1" fill="#050507"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-white text-sm">Monochrome Skull Cape</h3>
+                <span class="text-xs font-bold text-emerald-400">FREE • Unlocked</span>
+              </div>
+              <button onclick="equipCape('Monochrome Skull Cape')" class="btn-red w-full py-2 rounded-xl text-xs font-extrabold text-white">
+                Equip Free Cape
+              </button>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: 100+ SERVERS DIRECTORY ==================== -->
+        <section id="tab-servers" class="hidden flex-col gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-black text-white">Minecraft Multiplayer Servers <span class="text-pink-400">(105+ Online)</span></h2>
+              <p class="text-xs text-gray-300">Supports both Premium & Cracked accounts with 1-click direct connect.</p>
+            </div>
+            <input id="server-search-input" oninput="filterServers()" type="text" placeholder="Search 105+ servers (Sharpness, Hypixel, DonutSMP, Practice...)" class="w-full sm:w-80 h-10 px-3.5 rounded-xl bg-black/55 border border-pink-500/30 text-xs text-white placeholder-gray-400 focus:outline-none focus:border-pink-400" />
+          </div>
+
+          <!-- 105 Servers Scrollable Grid -->
+          <div id="servers-directory-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[470px] overflow-y-auto pr-1"></div>
+        </section>
+
+        <!-- ==================== TAB 5: SETTINGS & CRACK MODE ==================== -->
+        <section id="tab-settings" class="hidden flex-col gap-4">
+          <h2 class="text-xl font-black text-white">ZoeLauncher Settings</h2>
+
+          <!-- Crack Mode Toggle Card -->
+          <div class="zoe-card rounded-2xl p-5 flex items-center justify-between gap-4 border-pink-500/45">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-extrabold text-white">Enable Crack Mode (Offline / Non-Premium)</h3>
+                <span id="crack-status-pill" class="px-2 py-0.5 rounded text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">ACTIVE</span>
+              </div>
+              <p class="text-xs text-gray-300 mt-1">
+                Allows launching Minecraft Java Edition without a Microsoft/Mojang purchase and joining cracked servers.
+              </p>
+            </div>
+            <button id="crack-toggle-btn" onclick="toggleCrackMode()" class="btn-red px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white shrink-0">
+              Crack Enabled ✓
+            </button>
+          </div>
+
+          <!-- RAM & Custom In-Game Background Settings -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="zoe-card rounded-2xl p-5 flex flex-col gap-3">
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-bold text-white">Allocated Memory (RAM)</span>
+                <span id="ram-value-label" class="text-sm font-black text-pink-400">6144 MB (6 GB)</span>
+              </div>
+              <input type="range" min="2048" max="16384" step="1024" value="6144" oninput="updateRamLabel(this.value)" class="w-full accent-pink-500 cursor-pointer" />
+              <p class="text-[11px] text-gray-400">Recommended: 4GB - 8GB for Sodium + ZoeClient Mods.</p>
+            </div>
+
+            <div class="zoe-card rounded-2xl p-5 flex flex-col gap-3">
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-bold text-white">In-Game Custom Theme Injection</span>
+                <span class="text-xs font-extrabold text-pink-300">Pink / Red / Black</span>
+              </div>
+              <p class="text-xs text-gray-300 leading-relaxed">
+                Automatically replaces the default Minecraft panoramic background & HUD accents with ZoeClient's Pink, Red & Black theme on launch.
+              </p>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== ACCOUNT / STEVE MODAL ==================== -->
+  <div id="account-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="zoe-card w-full max-w-md rounded-2xl p-6 border-pink-500/40 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <svg class="w-9 h-9 rounded-lg pixelated" viewBox="0 0 8 8" shape-rendering="crispEdges">
+            <rect x="0" y="0" width="8" height="2" fill="#2b1e16"/>
+            <rect x="0" y="2" width="1" height="1" fill="#2b1e16"/>
+            <rect x="7" y="2" width="1" height="1" fill="#2b1e16"/>
+            <rect x="1" y="2" width="6" height="6" fill="#b88463"/>
+            <rect x="0" y="3" width="1" height="5" fill="#b88463"/>
+            <rect x="7" y="3" width="1" height="5" fill="#b88463"/>
+            <rect x="1" y="4" width="1" height="1" fill="#ffffff"/>
+            <rect x="2" y="4" width="1" height="1" fill="#493c8a"/>
+            <rect x="5" y="4" width="1" height="1" fill="#493c8a"/>
+            <rect x="6" y="4" width="1" height="1" fill="#ffffff"/>
+            <rect x="3" y="5" width="2" height="1" fill="#9a6448"/>
+            <rect x="2" y="6" width="1" height="2" fill="#4c2c1b"/>
+            <rect x="5" y="6" width="1" height="2" fill="#4c2c1b"/>
+            <rect x="3" y="7" width="2" height="1" fill="#4c2c1b"/>
+          </svg>
+          <div>
+            <h3 class="text-lg font-black text-white">Add Account (Steve)</h3>
+            <p class="text-xs text-pink-300">Enter cracked or offline username</p>
+          </div>
+        </div>
+        <button onclick="closeAccountModal()" class="text-gray-400 hover:text-white font-bold">✕</button>
+      </div>
+
+      <input id="custom-username-input" type="text" placeholder="Enter username (e.g., Steve, ZoePlayer)..." class="w-full h-11 px-3.5 rounded-xl bg-black/60 border border-pink-500/35 text-sm text-white placeholder-gray-400 mb-4 focus:outline-none focus:border-pink-400" />
+
+      <div class="flex gap-2.5">
+        <button onclick="savePlayerAccount()" class="btn-red flex-1 py-2.5 rounded-xl text-sm font-extrabold text-white">Save Account</button>
+        <button onclick="closeAccountModal()" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-gray-200">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== IN-GAME MINECRAFT + ZOECLIENT MOD PREVIEW OVERLAY ==================== -->
+  <div id="ingame-overlay" class="hidden fixed inset-0 z-50 mc-ingame-bg flex flex-col justify-between p-4 sm:p-6">
+    <!-- Top HUD Bar (FPS, Coordinates, ZoeClient Active) -->
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="bg-black/65 border border-pink-500/40 rounded-xl px-4 py-2.5 backdrop-blur-md">
+        <div class="text-xs font-black tracking-wider text-pink-400 uppercase">ZoeClient Mod v2.4 • Active</div>
+        <div class="text-xs text-gray-200 font-mono mt-1">FPS: <span class="text-emerald-400 font-bold">480</span> | XYZ: <span class="text-pink-300">142 / 72 / -390</span></div>
+        <div class="text-[11px] text-gray-300 font-mono mt-0.5">Cape: <span id="ingame-cape-label" class="text-pink-300 font-bold">Purple Neon Smile Cape</span> (Stealth)</div>
+      </div>
+
+      <!-- Keystrokes HUD Preview -->
+      <div class="bg-black/65 border border-pink-500/40 rounded-xl p-2.5 backdrop-blur-md flex flex-col items-center gap-1 font-mono text-xs font-bold">
+        <div class="w-8 h-8 rounded bg-pink-600/40 border border-pink-400 flex items-center justify-center text-white">W</div>
+        <div class="flex gap-1">
+          <div class="w-8 h-8 rounded bg-black/70 border border-pink-500/30 flex items-center justify-center text-gray-200">A</div>
+          <div class="w-8 h-8 rounded bg-black/70 border border-pink-500/30 flex items-center justify-center text-gray-200">S</div>
+          <div class="w-8 h-8 rounded bg-black/70 border border-pink-500/30 flex items-center justify-center text-gray-200">D</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center ZoeClient Feather-Style In-Game Mod Menu -->
+    <div class="w-full max-w-2xl mx-auto launcher-window rounded-2xl p-5 border-pink-500/50">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-pink-500/25">
+        <div>
+          <h3 class="text-lg font-black text-white">ZoeClient In-Game Mod Menu <span class="text-xs text-pink-400 font-bold">(Right-Shift)</span></h3>
+          <p class="text-xs text-gray-300">Custom Pink/Red/Black in-game panorama active • Toggle Feather-style mods below:</p>
+        </div>
+        <button onclick="closeIngamePreview()" class="btn-red px-4 py-2 rounded-xl text-xs font-extrabold text-white">
+          Exit Game
+        </button>
+      </div>
+
+      <div id="ingame-mod-toggles" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+    </div>
+
+    <div class="text-center text-xs text-pink-200/80 font-medium">
+      Minecraft Java Edition (<span id="ingame-ver-label">1.19.2</span>) • Running with ZoeLauncher Custom Mod & Pink/Red/Black Theme
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE & DATA ====================
+    let crackEnabled = true;
+    let currentVersion = '1.19.2';
+    let equippedCape = 'Purple Neon Smile Cape';
+    let capeStealth = true;
+
+    // Feather-style In-Game ZoeClient Mod Features
+    const zoeClientMods = [
+      { name: 'FreeCam', desc: 'Detach camera & scout freely', enabled: true },
+      { name: 'FreeLook (360°)', desc: 'Hold ALT to look around 360°', enabled: true },
+      { name: 'ToggleSprint / Sneak', desc: 'Auto sprint & sneak lock', enabled: true },
+      { name: 'Keystrokes & CPS', desc: 'Live WASD & LMB/RMB counter', enabled: true },
+      { name: 'Zoom (C-Key)', desc: 'Smooth OptiFine-style zoom', enabled: true },
+      { name: 'Fullbright', desc: 'Max gamma in dark caves', enabled: true },
+      { name: 'Armor & Potion HUD', desc: 'Displays durability & effects', enabled: true },
+      { name: 'Hitboxes & Crosshair', desc: 'Custom pink/red crosshair', enabled: false },
+      { name: 'Motion Blur & Waypoints', desc: 'Smooth frames + death markers', enabled: true }
+    ];
+
+    // Mods & Modpacks Catalog
+    const catalogData = {
+      mods: [
+        { name: 'ZoeClient Core Mod', tag: 'Built-In', desc: 'FreeCam, FreeLook, Keystrokes, Cape Stealth & Pink/Red/Black In-Game Background.', installed: true },
+        { name: 'Sodium', tag: 'Performance', desc: 'Modern rendering engine delivering massive FPS boosts on Java Edition.', installed: true },
+        { name: 'Lithium', tag: 'Optimization', desc: 'General-purpose optimization mod for game physics and chunk ticking.', installed: true },
+        { name: 'Starlight', tag: 'Lighting', desc: 'Rewrites the Minecraft light engine for zero lag spikes.', installed: true },
+        { name: 'EntityCulling', tag: 'FPS Boost', desc: 'Skips rendering hidden entities behind walls and terrain.', installed: true },
+        { name: 'Iris Shaders', tag: 'Visuals', desc: 'Run modern shaderpacks alongside Sodium at high frame rates.', installed: false }
+      ],
+      modpacks: [
+        { name: 'ZoeLauncher PvP + FPS Ultra Pack', tag: 'Official Pack', desc: 'Includes Sodium, Lithium, EntityCulling, FreeCam, FreeLook & Custom Pink/Red Theme.', installed: true },
+        { name: 'Crystal PvP & TierTagger Pack', tag: 'PvP Pack', desc: 'Optimized for 1.20+ Crystal PvP servers with low-fire and custom totem pop.', installed: false },
+        { name: 'Bedwars & Bridge 1.8.9 Pack', tag: 'Classic PvP', desc: 'High-FPS 1.8.9 competitive modpack with CPS counter and ping indicator.', installed: false },
+        { name: 'SMP & Litematica Builder Pack', tag: 'Survival', desc: 'Includes Litematica, MiniHUD, FreeCam, and Iris Shaders for SMP builds.', installed: false }
+      ]
+    };
+
+    // Generate 105+ Servers (Featured Partner Servers + 100 Additional Servers)
+    const featuredServers = [
+      { name: 'Sharpness', ip: 'sharpness.gg', players: '1,420/2,500', category: 'Crystal PvP' },
+      { name: 'PvPLegacy', ip: 'play.pvplegacy.net', players: '842/1,500', category: '1.9+ Duels' },
+      { name: 'Hypixel Network', ip: 'mc.hypixel.net', players: '48,910/200,000', category: 'Minigames' },
+      { name: 'Minemen Club', ip: 'minemen.club', players: '2,315/5,000', category: 'Practice PvP' },
+      { name: 'DonutSMP', ip: 'donutsmp.net', players: '6,412/10,000', category: 'Hardcore SMP' }
+    ];
+
+    const extraServerNames = [
+      'AppleMC', 'PikaNetwork', 'JartexNetwork', 'BlocksMC', 'Gamster', 'Twerion', 'GommeHD', 'CubeCraft',
+      '2b2t', 'Lunar Network', 'Hoplite', 'MCCI (MCC Island)', 'VeltPvP', 'ColdPvP', 'Stray.gg', 'CatPvP',
+      'ZedarMC', 'JackpotMC', 'Roleplay Hub', 'PurplePrison', 'OPBlocks', 'Complex Gaming', 'ManaCube',
+      'AkumaMC', 'TulipSurvival', 'EarthMC', 'wynncraft', 'Mineberry', 'Dexland', 'VimeWorld', 'FunTime',
+      'HolyWorld', 'ReallyWorld', 'SunRise', 'AresMine', 'MST Network', 'Hypixel China', 'Herobrine.org',
+      'CrackedMC', 'Librecraft', 'UniversoCraft', 'ZoneCraft', 'SuperCraft', 'HydraCraft', 'NetherGames',
+      'Lifeboat', 'The Hive', 'Mineplex Legacy', 'Shotbow', 'Overcast', 'Badlion Legacy', 'kohi.us',
+      'Arcane', 'HCTeams', 'FaithfulMC', 'CavePvP', 'ViperMC', 'SagePvP', 'DynamicPvP', 'Ghostly',
+      'Rinaorc', 'Funcraft', 'Epicube', 'Paladium', 'NationsGlory', 'Ascentia', 'KinaMC', 'ZetaCraft',
+      'CrimsonPvP', 'RoseMC', 'PinkNetwork', 'ShadowSMP', 'LifestealMC', 'BlissSMP', 'InfuseSMP',
+      'HoaxMC', 'AetherMC', 'NovaNetwork', 'StarMC', 'GalaxyPvP', 'CosmoMC', 'OrbitSMP', 'VortexPvP',
+      'TitanMC', 'omegaCraft', 'DeltaPvP', 'AlphaMC', 'SigmaNetwork', 'KryptonMC', 'XenonPvP', 'NeonCraft',
+      'CyberMC', 'MatrixPvP', 'PulseNetwork', 'FlameMC', 'BlazePvP', 'FrostMC', 'GlacierSMP', 'StormPvP',
+      'ThunderMC', 'ApexNetwork'
+    ];
+
+    const all105Servers = [
+      ...featuredServers,
+      ...extraServerNames.map((name, idx) => ({
+        name,
+        ip: `play.${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.net`,
+        players: `${120 + ((idx * 73) % 2400)}/5000`,
+        category: idx % 3 === 0 ? 'Cracked & Premium' : idx % 3 === 1 ? 'PvP / Lifesteal' : 'Survival / Skyblock'
+      }))
+    ];
+
+    // ==================== NAVIGATION & UI FUNCTIONS ====================
+    function switchTab(tabName) {
+      const tabs = ['play', 'mods', 'cosmetics', 'servers', 'settings'];
+      tabs.forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const nav = document.getElementById(`nav-${t}`);
+        if (sec) sec.classList.add('hidden');
+        if (sec) sec.classList.remove('flex');
+        if (nav) nav.classList.remove('active');
+      });
+
+      const activeSec = document.getElementById(`tab-${tabName}`);
+      const activeNav = document.getElementById(`nav-${tabName}`);
+      if (activeSec) {
+        activeSec.classList.remove('hidden');
+        activeSec.classList.add('flex');
+      }
+      if (activeNav) activeNav.classList.add('active');
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2.5 rounded-xl bg-[#160710] border border-pink-500/50 text-xs font-bold text-white shadow-xl flex items-center gap-2 transition-all';
+      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span>${msg}</span>`;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 2600);
+    }
+
+    // ==================== VERSION SELECTOR ====================
+    function toggleVersionDropdown() {
+      const dd = document.getElementById('version-dropdown');
+      if (dd) dd.classList.toggle('hidden');
+    }
+
+    function selectVersion(ver, loader) {
+      currentVersion = ver;
+      const versionTextEl = document.getElementById('selected-version-text');
+      const loaderBadgeEl = document.getElementById('selected-loader-badge');
+      const ingameVerEl = document.getElementById('ingame-ver-label');
+      const dropdownEl = document.getElementById('version-dropdown');
+
+      if (versionTextEl) versionTextEl.textContent = ver;
+      if (loaderBadgeEl) loaderBadgeEl.textContent = loader;
+      if (ingameVerEl) ingameVerEl.textContent = ver;
+      if (dropdownEl) dropdownEl.classList.add('hidden');
+
+      if (typeof showToast === 'function') {
+        showToast(`Selected Minecraft ${ver} (${loader})`);
+      }
+    }
+
+    // ==================== MODS RENDERING ====================
+    let currentModSubtab = 'mods';
+    function switchModSubtab(sub) {
+      currentModSubtab = sub;
+      const mBtn = document.getElementById('subtab-mods');
+      const pBtn = document.getElementById('subtab-modpacks');
+      if (sub === 'mods') {
+        mBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-extrabold btn-red text-white';
+        pBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-bold text-gray-300 hover:text-white';
+      } else {
+        pBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-extrabold btn-red text-white';
+        mBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-bold text-gray-300 hover:text-white';
+      }
+      renderMods();
+    }
+
+    function renderMods(filterText = '') {
+      const grid = document.getElementById('mods-list-grid');
+      const items = catalogData[currentModSubtab].filter(m =>
+        m.name.toLowerCase().includes(filterText.toLowerCase()) ||
+        m.desc.toLowerCase().includes(filterText.toLowerCase())
+      );
+
+      grid.innerHTML = items.map((item, idx) => `
+        <div class="zoe-card rounded-xl p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-extrabold text-sm text-white">${item.name}</h3>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-pink-500/20 text-pink-300">${item.tag}</span>
+            </div>
+            <p class="text-xs text-gray-300 mt-1.5 leading-relaxed">${item.desc}</p>
+          </div>
+          <div class="flex justify-end">
+            <button onclick="toggleModInstall('${currentModSubtab}', ${idx})" class="${item.installed ? 'bg-white/15 text-pink-200' : 'btn-red text-white'} px-4 py-1.5 rounded-lg text-xs font-bold">
+              ${item.installed ? 'Installed ✓' : 'Install'}
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function filterMods() {
+      const q = document.getElementById('mod-search-input').value;
+      renderMods(q);
+    }
+
+    function toggleModInstall(type, index) {
+      catalogData[type][index].installed = !catalogData[type][index].installed;
+      renderMods(document.getElementById('mod-search-input').value);
+      showToast(`${catalogData[type][index].installed ? 'Enabled' : 'Disabled'} ${catalogData[type][index].name}`);
+    }
+
+    // ==================== CAPES & STEALTH ====================
+    function equipCape(capeName) {
+      equippedCape = capeName;
+      document.getElementById('equipped-cape-status').textContent = `Equipped: ${capeName}`;
+      document.getElementById('ingame-cape-label').textContent = capeName;
+      showToast(`Equipped Free ${capeName} (${capeStealth ? 'Hidden from other users' : 'Visible'})`);
+    }
+
+    function toggleCapeStealth() {
+      capeStealth = document.getElementById('cape-stealth-toggle').checked;
+      showToast(capeStealth ? 'Stealth ON: Other ZoeLauncher players cannot see your cape' : 'Stealth OFF');
+    }
+
+    // ==================== 105 SERVERS RENDERING ====================
+    function renderServers(list) {
+      const container = document.getElementById('servers-directory-list');
+      container.innerHTML = list.map((srv, i) => `
+        <div class="zoe-card rounded-xl p-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-pink-600 to-red-700 flex items-center justify-center font-black text-xs text-white shrink-0">
+              #${i + 1}
+            </div>
+            <div class="truncate">
+              <div class="text-xs sm:text-sm font-bold text-white truncate">${srv.name}</div>
+              <div class="text-[11px] text-gray-400 font-mono truncate">${srv.ip} • ${srv.players}</div>
+            </div>
+          </div>
+          <button onclick="connectToServer('${srv.name}', '${srv.ip}')" class="btn-red px-4 py-1.5 rounded-lg text-xs font-bold text-white shrink-0">
+            Connect
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function filterServers() {
+      const q = document.getElementById('server-search-input').value.toLowerCase();
+      const filtered = all105Servers.filter(s =>
+        s.name.toLowerCase().includes(q) ||
+        s.ip.toLowerCase().includes(q) ||
+        s.category.toLowerCase().includes(q)
+      );
+      renderServers(filtered);
+    }
+
+    function connectToServer(name, ip) {
+      showToast(`Launching ${currentVersion} & connecting to ${name} (${ip})...`);
+      setTimeout(() => launchMinecraft(), 550);
+    }
+
+    // ==================== SETTINGS & CRACK MODE ====================
+    function toggleCrackMode() {
+      crackEnabled = !crackEnabled;
+      const btn = document.getElementById('crack-toggle-btn');
+      const pill = document.getElementById('crack-status-pill');
+      const headerBadge = document.getElementById('crack-header-badge');
+
+      if (crackEnabled) {
+        btn.textContent = 'Crack Enabled ✓';
+        pill.textContent = 'ACTIVE';
+        pill.className = 'px-2 py-0.5 rounded text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        headerBadge.classList.remove('hidden');
+        showToast('Crack Mode Enabled! Offline & Cracked servers unlocked.');
+      } else {
+        btn.textContent = 'Enable Crack Mode';
+        pill.textContent = 'OFF';
+        pill.className = 'px-2 py-0.5 rounded text-[10px] font-black bg-red-500/20 text-red-300 border border-red-500/40';
+        headerBadge.classList.add('hidden');
+        showToast('Crack Mode Disabled (Premium Microsoft Auth required).');
+      }
+    }
+
+    function updateRamLabel(val) {
+      document.getElementById('ram-value-label').textContent = `${val} MB (${(val / 1024).toFixed(0)} GB)`;
+    }
+
+    // ==================== STEVE ACCOUNT MODAL ====================
+    function openAccountModal() {
+      document.getElementById('account-modal').classList.remove('hidden');
+    }
+
+    function closeAccountModal() {
+      document.getElementById('account-modal').classList.add('hidden');
+    }
+
+    function savePlayerAccount() {
+      const val = document.getElementById('custom-username-input').value.trim();
+      if (val) {
+        document.getElementById('header-account-name').textContent = val;
+        document.getElementById('header-account-sub').textContent = `Steve • ${crackEnabled ? 'Cracked' : 'Microsoft'}`;
+        showToast(`Logged in as ${val} (Steve Skin)!`);
+      } else {
+        document.getElementById('header-account-name').textContent = 'Add Account';
+        showToast('Default Steve account ready!');
+      }
+      closeAccountModal();
+    }
+
+    // ==================== IN-GAME LAUNCH & ZOECLIENT MOD MENU ====================
+    function launchMinecraft() {
+      renderIngameModToggles();
+      document.getElementById('ingame-overlay').classList.remove('hidden');
+      showToast(`Minecraft ${currentVersion} launched with ZoeClient Mod!`);
+    }
+
+    function closeIngamePreview() {
+      document.getElementById('ingame-overlay').classList.add('hidden');
+    }
+
+    function renderIngameModToggles() {
+      const container = document.getElementById('ingame-mod-toggles');
+      container.innerHTML = zoeClientMods.map((mod, idx) => `
+        <button onclick="toggleIngameFeature(${idx})" class="p-3 rounded-xl border text-left transition-all ${mod.enabled ? 'bg-pink-600/25 border-pink-400 text-white' : 'bg-black/50 border-white/10 text-gray-400'}">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold">${mod.name}</span>
+            <span class="text-[10px] font-black px-1.5 py-0.5 rounded ${mod.enabled ? 'bg-red-600 text-white' : 'bg-white/10 text-gray-400'}">${mod.enabled ? 'ON' : 'OFF'}</span>
+          </div>
+          <p class="text-[10px] opacity-80 mt-1">${mod.desc}</p>
+        </button>
+      `).join('');
+    }
+
+    function toggleIngameFeature(idx) {
+      zoeClientMods[idx].enabled = !zoeClientMods[idx].enabled;
+      renderIngameModToggles();
+      showToast(`${zoeClientMods[idx].name}: ${zoeClientMods[idx].enabled ? 'Enabled' : 'Disabled'}`);
+    }
+
+    // Initialize UI
+    window.addEventListener('DOMContentLoaded', () => {
+      renderMods();
+      renderServers(all105Servers);
+    });
+  </script>
+</body>
+</html>
